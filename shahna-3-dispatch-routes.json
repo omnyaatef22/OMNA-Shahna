@@ -12,7 +12,7 @@
      ]
     }
    },
-   "id": "40e222a9-4894-4e5a-a8d4-8f5893e02c5a",
+   "id": "45c5c695-3079-49b1-b81f-892e8105431b",
    "name": "Every Morning 08:00",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -48,7 +48,7 @@
      "appendAttribution": false
     }
    },
-   "id": "c1c406b6-abf4-4d85-931d-0462dc3a4c7c",
+   "id": "b65414e5-468c-477a-8ddf-14374e925331",
    "name": "Dispatch Now (Form)",
    "type": "n8n-nodes-base.formTrigger",
    "typeVersion": 2.5,
@@ -56,7 +56,7 @@
     0,
     200
    ],
-   "webhookId": "a6f42a04-981a-484a-bca9-138e85115d09"
+   "webhookId": "9b3b6c8d-f58b-490b-a7c0-5357d9b55f79"
   },
   {
    "parameters": {
@@ -72,7 +72,7 @@
     },
     "options": {}
    },
-   "id": "87e0de92-078a-4ea1-9056-82e8c663f62f",
+   "id": "2d93cb60-70ed-4b51-ac19-db3715835667",
    "name": "Read Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -102,7 +102,7 @@
     },
     "options": {}
    },
-   "id": "1500cc05-8b5e-42e4-8b4b-7c193c9dded8",
+   "id": "f2c4e75e-c98f-4fb1-a31f-7c786d056625",
    "name": "Read Drivers",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -132,7 +132,7 @@
     },
     "options": {}
    },
-   "id": "d4e0d300-9774-42d3-b561-3426e6cda99c",
+   "id": "c1b82a20-f3be-4ad0-b8f2-b700a219a6aa",
    "name": "Read Zones",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -162,7 +162,7 @@
     },
     "options": {}
    },
-   "id": "f87d97c5-e042-4ea0-9d98-d52781299797",
+   "id": "5e42fab3-06b0-4b91-b4a8-70e004a6d9ee",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -182,7 +182,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Batches waiting orders by zone, splits them across that zone's drivers by capacity,\n// and orders each run nearest-stop-first from the zone hub, with an ETA for every stop.\nconst now = $now.setZone('Africa/Cairo'), today = now.toFormat('yyyy-MM-dd'), ymd = now.toFormat('yyMMdd');\nconst zones = Object.fromEntries($('Read Zones').all().map(i => i.json).filter(z => z.zone).map(z => [z.zone, z]));\nconst drivers = $('Read Drivers').all().map(i => i.json).filter(d => d.driver_id && d.driver_id !== 'D-DEMO' && String(d.active).toLowerCase() === 'yes');\nconst waiting = $('Read Orders').all().map(i => i.json).filter(o => o.order_id && ['new', 'rescheduled'].includes(o.status) && o.source !== 'website'\n  && (!o.reschedule_date || o.reschedule_date <= today) && o.zone && zones[o.zone] && o.lat !== '' && o.lng !== '');\nconst km = (p, q) => { const R = 6371, t = x => x * Math.PI / 180, dLat = t(q.lat - p.lat), dLng = t(q.lng - p.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(p.lat)) * Math.cos(t(q.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) * 1.3; };\nconst speed = Number(S.avg_speed_kmh) || 22, perStop = Number(S.minutes_per_stop) || 8;\nconst [sh, sm] = String(S.day_start || '10:00').split(':').map(Number);\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/');\nconst load = Object.fromEntries(drivers.map(d => [d.driver_id, 0]));\nconst runs = {}, updates = [], unassigned = [];\nfor (const [zname, z] of Object.entries(zones)) {\n  let pool = waiting.filter(o => o.zone === zname).map(o => ({ ...o, p: { lat: Number(o.lat), lng: Number(o.lng) } }));\n  const zd = drivers.filter(d => String(d.zones).split(',').map(x => x.trim()).includes(zname));\n  for (const d of zd) {\n    let cap = (Number(d.capacity) || 12) - load[d.driver_id];\n    let here = { lat: Number(z.hub_lat), lng: Number(z.hub_lng) };\n    const runId = 'R-' + ymd + '-' + d.driver_id;\n    const run = runs[runId] || (runs[runId] = { run_id: runId, date: today, driver_id: d.driver_id, zone: [], stops: 0, distance_km: 0, status: 'out', cod_expected: 0, cod_collected: '', delivered: 0, failed: 0, closed_at: '', minutes: 0, driver: d });\n    if (!run.zone.includes(zname)) run.zone.push(zname);\n    while (cap > 0 && pool.length) {\n      pool.sort((a, b) => km(here, a.p) - km(here, b.p));\n      const o = pool.shift(); const leg = km(here, o.p);\n      run.stops += 1; run.distance_km += leg; run.minutes += leg / speed * 60 + perStop; run.cod_expected += Number(o.cod_amount) || 0;\n      const eta = now.startOf('day').set({ hour: sh, minute: sm }).plus({ minutes: Math.round(run.minutes) });\n      updates.push({ order_id: o.order_id, status: 'assigned', driver_id: d.driver_id, run_id: runId, stop_no: run.stops, eta: eta.toFormat('HH:mm'), reschedule_date: '' });\n      here = o.p; cap -= 1; load[d.driver_id] += 1;\n    }\n  }\n  unassigned.push(...pool.map(o => o.order_id + ' (' + zname + ')'));\n}\nconst list = Object.values(runs).filter(r => r.stops > 0);\nconst runRows = list.map(r => ({ run_id: r.run_id, date: r.date, driver_id: r.driver_id, zone: r.zone.join(' + '), stops: r.stops, distance_km: Math.round(r.distance_km * 10) / 10,\n  status: 'out', cod_expected: r.cod_expected, cod_collected: '', delivered: 0, failed: 0, closed_at: '' }));\nconst messages = list.map(r => ({ to: r.driver.email, name: r.driver.name, link: base + 'webhook/shahna-driver?d=' + r.driver_id + '&k=' + r.driver.token,\n  text: `${r.stops} stops · ${Math.round(r.distance_km)} km · ${r.cod_expected} EGP cash to collect · zones ${r.zone.join(', ')}` }));\nconst summary = `🚚 <b>Dispatch ${today}</b>\\n` + list.map(r => `${r.driver.name}: ${r.stops} stops, ${Math.round(r.distance_km)} km, ${r.cod_expected} EGP`).join('\\n') + (unassigned.length ? `\\n⚠️ Not assigned (no free driver): ${unassigned.join(', ')}` : '');\nreturn [{ json: { count: updates.length, updates, runRows, messages, summary, chat: S.telegram_chat_id || '', dispatcher: S.dispatcher_email, unassigned } }];"
    },
-   "id": "2f5e4b8d-391d-42fe-b411-7ad54037f8d3",
+   "id": "8280143d-eefb-489e-9a7a-ea31428f9bfa",
    "name": "Plan Routes",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -202,7 +202,7 @@
      },
      "conditions": [
       {
-       "id": "7211eba8-912a-4af9-927b-35d66bfb47ce",
+       "id": "838a1e0b-43b5-42ae-bdf3-85d3b2957908",
        "leftValue": "={{ $json.count > 0 }}",
        "rightValue": "",
        "operator": {
@@ -216,7 +216,7 @@
     },
     "options": {}
    },
-   "id": "33ff8788-80eb-4459-bf5a-6b2004a882ac",
+   "id": "909bb051-0823-462e-84e0-a46c03cd51c7",
    "name": "Anything To Send?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -229,7 +229,7 @@
    "parameters": {
     "jsCode": "return $('Plan Routes').first().json.updates.map(u => ({ json: u }));"
    },
-   "id": "e741b39d-5be8-4afb-b34e-90fc032f9673",
+   "id": "5a23bd5f-1351-4d74-9c29-a5398c7befdd",
    "name": "Order Updates",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -263,7 +263,7 @@
     },
     "options": {}
    },
-   "id": "579d0324-8a28-4f9d-8dd9-edbb6ff378a0",
+   "id": "307a8fdd-1772-4538-9afc-826c6beae472",
    "name": "Assign Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -281,7 +281,7 @@
    "parameters": {
     "jsCode": "return $('Plan Routes').first().json.runRows.map(r => ({ json: r }));"
    },
-   "id": "1c07f57c-470b-44ba-84ee-4cb4942a5836",
+   "id": "b7f145a6-f67d-4dc7-8be7-82260af1d99b",
    "name": "Run Rows",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -316,7 +316,7 @@
      "useAppend": true
     }
    },
-   "id": "adcfe6aa-6dd6-4afa-824d-d9aa936a166b",
+   "id": "06de97cc-5846-42fc-8ac5-6b4f6c65f35e",
    "name": "Save Runs",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -334,7 +334,7 @@
    "parameters": {
     "jsCode": "return $('Plan Routes').first().json.messages.filter(m => m.to).map(m => ({ json: m }));"
    },
-   "id": "092f1d90-ef58-448a-9165-ba7afa390dc1",
+   "id": "269a2256-0700-48bd-8eea-9656692e2de8",
    "name": "Driver Messages",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -354,7 +354,7 @@
      "appendAttribution": false
     }
    },
-   "id": "6aea9fa3-0856-46d6-bf87-64c14f9d5fde",
+   "id": "c1a62c48-1fbc-4d6d-beaf-2da27ed0c7f1",
    "name": "Email Each Driver",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -380,7 +380,7 @@
      },
      "conditions": [
       {
-       "id": "cc27681c-b80d-4050-9e7f-0f71bf4397a8",
+       "id": "cf86efc3-b708-4b3c-a2d4-1b4a23ea70aa",
        "leftValue": "={{ !!$('Plan Routes').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -394,7 +394,7 @@
     },
     "options": {}
    },
-   "id": "3629edfa-8c12-4a4c-b089-79f433bef034",
+   "id": "eb151c93-6dbd-44c2-8082-8276bf99ee80",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -412,7 +412,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "0652f300-c984-457c-a315-d3859ca9f1f1",
+   "id": "008d5b34-552b-456a-b415-99e0736a3870",
    "name": "Post Dispatch Summary",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -439,7 +439,7 @@
      },
      "conditions": [
       {
-       "id": "58e9a35e-76b4-4533-8ecf-b841d3c58899",
+       "id": "1f752931-e7da-40c1-89cc-9decea576c40",
        "leftValue": "={{ $('Dispatch Now (Form)').isExecuted }}",
        "rightValue": "",
        "operator": {
@@ -453,7 +453,7 @@
     },
     "options": {}
    },
-   "id": "50701252-f984-4973-b41e-3cf19eb187b8",
+   "id": "6127fe61-fd73-4a50-a837-bf6e9ba2fb91",
    "name": "Started From Form?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -469,7 +469,7 @@
     "completionMessage": "={{ $('Plan Routes').first().json.summary.replace(/<[^>]+>/g, '') }}",
     "options": {}
    },
-   "id": "fa79b6cb-b9fe-4384-8f99-c208b3f6265a",
+   "id": "b7964207-16a1-43ff-bd31-fe1da7ddf238",
    "name": "Show Dispatch Result",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,

@@ -14,7 +14,7 @@
      ]
     }
    },
-   "id": "e504d7ff-0a1a-473d-9479-f9ce10d3939a",
+   "id": "c15825cf-2d27-4999-b87f-9445d4b06bcd",
    "name": "Address Input",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -37,7 +37,7 @@
     },
     "options": {}
    },
-   "id": "a525e60d-7715-4b2b-bee8-e086df267138",
+   "id": "7c2c278f-896b-4196-8f33-8b42b01c6531",
    "name": "Read Zones",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -57,7 +57,7 @@
    "parameters": {
     "jsCode": "// Messy Cairo addresses (Arabic, English, Franco, landmarks) go to Gemini, which returns the parts.\nconst raw = String($('Address Input').first().json.address_raw || '').replace(/\\s+/g, ' ').trim().slice(0, 400);\nconst zones = $('Read Zones').all().map(i => i.json).filter(z => z.zone).map(z => z.zone).join(', ');\nconst prompt = `You clean delivery addresses for a courier in Cairo, Egypt. The address may be Arabic, English or Franco-Arabic, and may describe landmarks instead of numbers.\nAddress: «${raw}»\nOur zones: ${zones}.\nReturn only JSON: {\"is_address\":true,\"street\":\"\",\"building\":\"\",\"floor\":\"\",\"apartment\":\"\",\"landmark\":\"\",\"area\":\"\",\"city\":\"Cairo\",\"clean_address\":\"one tidy line in English: building street, area\",\"clean_address_ar\":\"the same in Arabic\",\"geocode_query\":\"street, area, city, Egypt (best text for OpenStreetMap search)\",\"area_query\":\"area, city, Egypt\",\"missing\":[\"what a driver still needs, e.g. building number, floor\"],\"confidence\":0}\nconfidence is 0-100 for how sure you are that a driver can find this place. If the text is not an address, set is_address to false.`;\nreturn [{ json: { raw, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "42017881-36c8-4ead-9d68-c6130189dd59",
+   "id": "a4b88609-e936-41c2-82a6-232526b5ed0c",
    "name": "Build Address Prompt",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -79,7 +79,7 @@
      "timeout": 120000
     }
    },
-   "id": "d563ffa7-2cf3-4a7e-a37c-32bc0d48c6dd",
+   "id": "2c0a8b86-be37-45ea-8118-86269c4b856f",
    "name": "AI Read Address",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -101,7 +101,7 @@
    "parameters": {
     "jsCode": "let a = null;\ntry { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```json\\s*|```\\s*$/g, '')); } catch (e) { a = null; }\nconst raw = $('Build Address Prompt').first().json.raw;\nif (!a) a = { is_address: true, clean_address: raw, geocode_query: raw + ', Cairo, Egypt', area_query: 'Cairo, Egypt', missing: ['AI could not read it'], confidence: 20 };\nconst s = (v, n = 200) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\nreturn [{ json: { raw, is_address: a.is_address !== false, street: s(a.street), building: s(a.building, 40), floor: s(a.floor, 20), apartment: s(a.apartment, 20),\n  landmark: s(a.landmark), area: s(a.area, 80), clean_address: s(a.clean_address, 240) || raw, clean_address_ar: s(a.clean_address_ar, 240),\n  q: s(a.geocode_query, 200) || raw, q2: s(a.area_query, 120) || 'Cairo, Egypt', missing: (Array.isArray(a.missing) ? a.missing : []).map(x => s(x, 60)).filter(Boolean).slice(0, 5),\n  confidence: Math.max(0, Math.min(100, Number(a.confidence) || 0)) } }];"
    },
-   "id": "0407b04a-249a-4893-8436-00ab84e376e8",
+   "id": "91516cb5-e529-45ea-b92a-6866bd9609c6",
    "name": "Parse Address",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -131,7 +131,7 @@
      ]
     }
    },
-   "id": "2981e6cb-3632-4720-9300-3144c8935887",
+   "id": "f7030927-cb43-4459-8813-a270389359c4",
    "name": "Map Street (OpenStreetMap)",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -163,7 +163,7 @@
      ]
     }
    },
-   "id": "9a86029e-7430-4f1f-8640-0f4ebce8d035",
+   "id": "0fe0b208-8de4-40a6-ade6-0e463d47a8f5",
    "name": "Map Area (OpenStreetMap)",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -179,7 +179,7 @@
    "parameters": {
     "jsCode": "// Picks the best map point, then the delivery zone: by area name first, otherwise the nearest hub.\nconst a = $('Parse Address').first().json;\nconst zones = $('Read Zones').all().map(i => i.json).filter(z => z.zone);\nconst pick = n => { try { const r = $(n).first().json; const lat = Number(r.lat), lng = Number(r.lon); return Number.isFinite(lat) && Number.isFinite(lng) && lat > 29.5 && lat < 30.5 && lng > 30.7 && lng < 31.9 ? { lat, lng } : null; } catch (e) { return null; } };\nconst street = pick('Map Street (OpenStreetMap)'), area = pick('Map Area (OpenStreetMap)');\nconst text = (a.area + ' ' + a.clean_address + ' ' + a.clean_address_ar + ' ' + a.raw).toLowerCase();\nlet zone = zones.find(z => String(z.areas || '').split(',').map(x => x.trim().toLowerCase()).filter(x => x.length > 2).some(k => text.includes(k)));\nconst km = (p, q) => { const R = 6371, t = x => x * Math.PI / 180, dLat = t(q.lat - p.lat), dLng = t(q.lng - p.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(p.lat)) * Math.cos(t(q.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };\nlet pt = street || area, geo = street ? 'street' : area ? 'area' : 'none';\nif (!zone && pt) { const near = zones.map(z => ({ z, d: km(pt, { lat: Number(z.hub_lat), lng: Number(z.hub_lng) }) })).sort((x, y) => x.d - y.d)[0]; if (near && near.d < 15) zone = near.z; }\nif (!pt && zone) { pt = { lat: Number(zone.hub_lat), lng: Number(zone.hub_lng) }; geo = 'zone hub'; }\nconst cap = { street: 100, area: 70, 'zone hub': 45, none: 20 }[geo];\nconst confidence = Math.round(Math.min(a.confidence, cap));\nconst needs_check = !a.is_address || !zone || confidence < 60;\nreturn [{ json: { ok: a.is_address, error: a.is_address ? '' : 'This does not look like an address.',\n  address_clean: a.clean_address, address_ar: a.clean_address_ar, street: a.street, building: a.building, floor: a.floor, apartment: a.apartment, landmark: a.landmark,\n  area: a.area, zone: zone ? zone.zone : '', fee: zone ? Number(zone.fee) || 0 : '', lat: pt ? Number(pt.lat.toFixed(5)) : '', lng: pt ? Number(pt.lng.toFixed(5)) : '',\n  geo_source: geo, confidence, missing: a.missing, needs_check } }];"
    },
-   "id": "134bdc09-9f1b-458c-8fcd-57696c285b1e",
+   "id": "774620f8-5690-4b18-9dad-f3c550995bc4",
    "name": "Assign Zone",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

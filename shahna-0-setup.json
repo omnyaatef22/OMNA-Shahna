@@ -3,7 +3,7 @@
  "nodes": [
   {
    "parameters": {},
-   "id": "21b9fb64-998c-4e60-b333-49a84978a078",
+   "id": "8ff6a681-2905-492f-b4ca-7838c5ae0601",
    "name": "Run Setup",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -20,7 +20,7 @@
     "nodeCredentialType": "gmailOAuth2",
     "options": {}
    },
-   "id": "5d1375d0-6612-465a-8d53-29c6b7b1ec36",
+   "id": "8b109e55-a3e9-4eb3-903f-43c73571cbc5",
    "name": "Get Gmail Address",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -46,7 +46,7 @@
     "jsonBody": "{\"properties\": {\"title\": \"Shahna \\u00b7 Delivery Control Tower\", \"timeZone\": \"Africa/Cairo\"}, \"sheets\": [{\"properties\": {\"title\": \"Orders\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Drivers\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Zones\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Runs\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Events\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Settings\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Errors\", \"gridProperties\": {\"frozenRowCount\": 1}}}]}",
     "options": {}
    },
-   "id": "cc42563f-7fc8-4407-838a-1f107af0ff39",
+   "id": "e8c3081a-7a8a-4a01-9132-d6938d00899c",
    "name": "Create Spreadsheet",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -64,7 +64,7 @@
    "parameters": {
     "jsCode": "// Header rows for every tab plus the starting data.\nconst TABS = {\"Orders\": [\"order_id\", \"created_at\", \"source\", \"merchant\", \"customer_name\", \"customer_email\", \"customer_phone\", \"address_raw\", \"address_clean\", \"landmark\", \"area\", \"zone\", \"lat\", \"lng\", \"geo_source\", \"confidence\", \"cod_amount\", \"status\", \"driver_id\", \"run_id\", \"stop_no\", \"eta\", \"attempts\", \"failure_reason\", \"reschedule_date\", \"proof_ai\", \"proof_note\", \"cod_collected\", \"delivered_at\", \"track_token\"], \"Drivers\": [\"driver_id\", \"name\", \"zones\", \"vehicle\", \"capacity\", \"active\", \"token\", \"email\"], \"Zones\": [\"zone\", \"areas\", \"hub_lat\", \"hub_lng\", \"fee\"], \"Runs\": [\"run_id\", \"date\", \"driver_id\", \"zone\", \"stops\", \"distance_km\", \"status\", \"cod_expected\", \"cod_collected\", \"delivered\", \"failed\", \"closed_at\"], \"Events\": [\"time\", \"order_id\", \"event\", \"detail\"], \"Settings\": [\"key\", \"value\"], \"Errors\": [\"time\", \"workflow\", \"node\", \"message\"]};\nconst email = $('Get Gmail Address').first().json.emailAddress || 'omnya22@outlook.com';\nconst now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\n\nconst ZONES = [[\"Nasr City\", \"nasr city, nasr, مدينة نصر, abbas el akkad, عباس العقاد, makram ebeid, مكرم عبيد, el tayaran, الطيران, zahraa, city stars, سيتي ستارز\", 30.0566, 31.3301, 30], [\"Heliopolis\", \"heliopolis, مصر الجديدة, korba, الكوربة, roxy, روكسي, sheraton, شيراتون, el nozha, النزهة, almaza, ألماظة\", 30.0911, 31.3225, 30], [\"Maadi\", \"maadi, المعادي, degla, دجلة, zahraa el maadi, زهراء المعادي, road 9, شارع 9\", 29.9602, 31.2569, 35], [\"New Cairo\", \"new cairo, القاهرة الجديدة, tagamoa, التجمع, 5th settlement, التجمع الخامس, rehab, الرحاب, madinaty, مدينتي\", 30.03, 31.47, 45], [\"Dokki & Mohandessin\", \"dokki, الدقي, mohandessin, المهندسين, agouza, العجوزة, giza, الجيزة, gameat el dewal, جامعة الدول\", 30.04, 31.205, 35], [\"Downtown & Zamalek\", \"downtown, وسط البلد, zamalek, الزمالك, garden city, جاردن سيتي, tahrir, التحرير, abdeen, عابدين\", 30.051, 31.233, 30]];\nconst SEED = [[\"Nadia M.\", \"12 Abbas El Akkad St, Nasr City\", \"Next to City Stars gate 2\", \"Nasr City\", \"Nasr City\", 30.059, 31.342, 350], [\"Omar K.\", \"7 Makram Ebeid St, Nasr City\", \"Above Ragab Sons\", \"Nasr City\", \"Nasr City\", 30.0598, 31.3456, 0], [\"Laila S.\", \"33 El Tayaran St, Nasr City\", \"Opposite Rabaa mosque\", \"Nasr City\", \"Nasr City\", 30.064, 31.327, 820], [\"Youssef A.\", \"15 Korba St, Heliopolis\", \"Near Baron Palace\", \"Heliopolis\", \"Heliopolis\", 30.088, 31.324, 210], [\"Mariam H.\", \"4 El Nozha St, Heliopolis\", \"Building with the green door\", \"Heliopolis\", \"Heliopolis\", 30.105, 31.341, 0], [\"Karim N.\", \"Road 9, Maadi\", \"Above Costa Coffee\", \"Maadi\", \"Maadi\", 29.9608, 31.258, 470], [\"Salma R.\", \"21 Street 233, Degla, Maadi\", \"Behind Degla Club\", \"Degla\", \"Maadi\", 29.957, 31.277, 150], [\"Ahmed F.\", \"90th Street, 5th Settlement, New Cairo\", \"Near Point 90 Mall\", \"5th Settlement\", \"New Cairo\", 30.021, 31.491, 1200], [\"Hana E.\", \"Group 41, El Rehab\", \"Gate 13\", \"El Rehab\", \"New Cairo\", 30.059, 31.493, 300], [\"Tarek Z.\", \"8 Mosadak St, Dokki\", \"Near Dokki metro\", \"Dokki\", \"Dokki & Mohandessin\", 30.0385, 31.212, 0], [\"Nour B.\", \"26 Shehab St, Mohandessin\", \"Next to Shehab bakery\", \"Mohandessin\", \"Dokki & Mohandessin\", 30.056, 31.203, 640], [\"Ramy G.\", \"3 Brazil St, Zamalek\", \"Ground floor shop\", \"Zamalek\", \"Downtown & Zamalek\", 30.062, 31.221, 95], [\"Dina T.\", \"17 Talaat Harb St, Downtown\", \"Above the bookshop\", \"Downtown\", \"Downtown & Zamalek\", 30.047, 31.24, 0], [\"Hossam W.\", \"45 Gameat El Dewal St, Mohandessin\", \"Opposite the post office\", \"Mohandessin\", \"Dokki & Mohandessin\", 30.052, 31.2, 380]];\nconst ymd = now.toFormat('yyMMdd'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst drivers = [\n  ['D-01', 'Karim (sample)', 'Nasr City, Heliopolis', 'motorbike', 12, 'yes', rnd(12), email],\n  ['D-02', 'Mostafa (sample)', 'Maadi, Downtown & Zamalek', 'motorbike', 12, 'yes', rnd(12), email],\n  ['D-03', 'Youssef (sample)', 'New Cairo', 'car', 15, 'yes', rnd(12), email],\n  ['D-04', 'Hassan (sample)', 'Dokki & Mohandessin, Downtown & Zamalek', 'motorbike', 12, 'yes', rnd(12), email],\n  ['D-DEMO', 'Website demo driver', 'website', 'bicycle', 30, 'yes', 'demo-driver', ''],\n];\nconst orders = SEED.map((o, i) => ['SH-' + ymd + '-S' + String(i + 1).padStart(2, '0'), stamp, 'sample', 'Nile Gadgets (sample store)', o[0], '', '010****' + String(1000 + i * 37).slice(-4),\n  o[1] + ' (' + o[2] + ')', o[1], o[2], o[3], o[4], o[5], o[6], 'sample', 95, o[7], 'new', '', '', '', '', 0, '', '', '', '', '', '', rnd(10)]);\nconst rows = {\n  Zones: ZONES,\n  Drivers: drivers,\n  Orders: orders,\n  Settings: [['company_name', 'Shahna Express'], ['dispatcher_email', email], ['telegram_chat_id', ''], ['n8n_base', 'https://zesty-charting-overflow.ngrok-free.dev/'],\n             ['site_url', 'https://omnyaatef22.github.io/OMNA-Shahna/'], ['store_key', rnd(20)], ['day_start', '10:00'], ['avg_speed_kmh', '22'], ['minutes_per_stop', '8']],\n};\n\nconst data = Object.entries(TABS).map(([t, cols]) => ({ range: t + '!A1', values: [cols] }));\nfor (const [t, vals] of Object.entries(rows)) if (vals.length) data.push({ range: t + '!A2', values: vals });\nconst sheet = $('Create Spreadsheet').first().json;\nreturn [{ json: { spreadsheetId: sheet.spreadsheetId, url: sheet.spreadsheetUrl, body: { valueInputOption: 'RAW', data } } }];"
    },
-   "id": "611bcacc-2371-444d-8c93-5f30c161b9f2",
+   "id": "ffc56170-2988-4c10-a26e-cd951490c1a2",
    "name": "Build Starting Data",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -84,7 +84,7 @@
     "jsonBody": "={{ JSON.stringify($json.body) }}",
     "options": {}
    },
-   "id": "dd29dde4-76fa-4825-af9b-89f58db7021a",
+   "id": "8ce293b0-e31d-446f-9f5c-1bec8c82eb2f",
    "name": "Fill Tabs",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -102,7 +102,7 @@
    "parameters": {
     "jsCode": "return [{ json: { spreadsheetId: $('Build Starting Data').first().json.spreadsheetId, url: $('Build Starting Data').first().json.url } }];"
    },
-   "id": "413ab702-45ff-4a70-8665-1c114f67b6f7",
+   "id": "5956f234-d84f-4200-85f2-4e9c06483388",
    "name": "Spreadsheet Ready",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

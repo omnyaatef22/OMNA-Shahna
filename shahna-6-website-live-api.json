@@ -10,7 +10,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "c75e1327-8f48-4e7a-b067-cd37e55d232e",
+   "id": "7d8a67e4-f734-44b4-ad09-30bd8043b121",
    "name": "Clean Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -18,13 +18,13 @@
     0,
     0
    ],
-   "webhookId": "711b50cb-d6c7-45fa-8e5f-52fd4d0db04e"
+   "webhookId": "988ca53b-51cb-4b1a-91f7-260da59d7b29"
   },
   {
    "parameters": {
     "jsCode": "// Protects Gemini and OpenStreetMap: at most 25 website cleans per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'cleans';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 25) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst b = $json.body || {};\nconst address = String(b.address || '').trim().slice(0, 300);\nif (address.length < 8) return [{ json: { ok: false, error: 'Please write a full address.' } }];\nreturn [{ json: { ok: true, address, name: String(b.name || 'Website visitor').slice(0, 40), cod: Math.max(0, Math.min(5000, Number(b.cod) || 0)) } }];"
    },
-   "id": "b0c83ad9-bba8-4290-a9b9-800b372c1f76",
+   "id": "9419a922-50fc-4191-b34f-d07016016cc5",
    "name": "Check Clean",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -44,7 +44,7 @@
      },
      "conditions": [
       {
-       "id": "340595e4-ce28-4790-b72b-c7ac9ff1b175",
+       "id": "97147e84-e77a-496d-b152-8003f6c1233e",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -58,7 +58,7 @@
     },
     "options": {}
    },
-   "id": "f40ff33b-908c-4d5b-b8b9-8556be82d145",
+   "id": "99957bf6-f9d4-440e-92b1-edfd3bedb46d",
    "name": "Clean Allowed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -111,7 +111,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "7e0b53c3-6de1-4137-a251-09e0429b591f",
+   "id": "964cf1b8-fed3-4721-ad55-076464fbcf4b",
    "name": "Clean Address",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -124,7 +124,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: true, address: $json } }];"
    },
-   "id": "f3431588-4afd-44fe-b7ad-cacdf8a20289",
+   "id": "b6d23fd2-93eb-4cb2-b19b-0939e758962b",
    "name": "Clean Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -148,7 +148,7 @@
      }
     }
    },
-   "id": "44a43e4c-fd95-4627-91ef-b51e57638e97",
+   "id": "1fe8c3f5-f6c2-477c-aea8-e30797f652a0",
    "name": "Send Clean",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -161,7 +161,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "65e05c5c-f041-4de2-99c7-879c4a9d4825",
+   "id": "72ed9447-6882-421a-ac52-5e253589c7bc",
    "name": "Clean Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -185,7 +185,7 @@
      }
     }
    },
-   "id": "36de20c7-a2f1-473b-bd0c-0a6d646d3d0f",
+   "id": "13519d91-ce05-4aee-85c7-e0ac68840d1c",
    "name": "Send Clean Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -203,7 +203,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "ff9ee514-ff83-4d6b-b797-e916cf8bb59d",
+   "id": "cc9497e4-5668-41ab-8c0a-5e404dd6a53d",
    "name": "Demo Order Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -211,13 +211,13 @@
     0,
     260
    ],
-   "webhookId": "60e402fa-8f8b-47b5-8d06-482582dde130"
+   "webhookId": "121b66b2-5345-4f49-a428-7c339fa2ad2d"
   },
   {
    "parameters": {
     "jsCode": "// Protects Gemini and OpenStreetMap: at most 15 website orders per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'orders';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 15) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst b = $json.body || {};\nconst address = String(b.address || '').trim().slice(0, 300);\nif (address.length < 8) return [{ json: { ok: false, error: 'Please write a full address.' } }];\nreturn [{ json: { ok: true, address, name: String(b.name || 'Website visitor').slice(0, 40), cod: Math.max(0, Math.min(5000, Number(b.cod) || 0)) } }];"
    },
-   "id": "1b0cf56f-c279-4bda-bef0-7b04f169698d",
+   "id": "208c935e-88e6-49d7-b9cc-f56afd1bb74e",
    "name": "Check Demo Order",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -237,7 +237,7 @@
      },
      "conditions": [
       {
-       "id": "3a8cf843-5c24-49b0-a307-e32c8910583d",
+       "id": "1ab8bd8a-bc5f-4034-9f1a-76677a664b88",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -251,7 +251,7 @@
     },
     "options": {}
    },
-   "id": "b3b9515c-4e39-4ea6-8dc0-400eb4e2c8e3",
+   "id": "2a5748c2-2f2b-4b2e-9fb8-2cb45bc43ffb",
    "name": "Order Allowed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -304,7 +304,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "a1a68982-3f00-4c5a-8fd5-e14831b6782b",
+   "id": "c238e806-3cea-4dfe-9dcf-e772d357242b",
    "name": "Clean Demo Address",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -327,7 +327,7 @@
     },
     "options": {}
    },
-   "id": "9c966e4f-a137-4be3-874a-74d3d01795be",
+   "id": "3c7cc0fe-1ccf-49cb-a477-717109a05edb",
    "name": "Demo Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -347,7 +347,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Demo Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Website orders go straight to the demo driver, so a visitor can deliver it from the driver app.\nconst i = $('Check Demo Order').first().json, a = $('Clean Demo Address').first().json, now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nconst st = $getWorkflowStaticData('global'); st.stop = ((st.stop || 0) % 99) + 1;\nconst id = 'SH-' + now.toFormat('yyMMdd') + '-W' + rnd(3), tok = rnd(10);\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/'), site = (S.site_url || '').replace(/\\/?$/, '/');\nreturn [{ json: { row: { order_id: id, created_at: now.toFormat('yyyy-MM-dd HH:mm'), source: 'website', merchant: 'Website demo', customer_name: i.name, customer_email: '', customer_phone: '',\n  address_raw: i.address, address_clean: a.address_clean || i.address, landmark: a.landmark || '', area: a.area || '', zone: a.zone || '', lat: a.lat ?? '', lng: a.lng ?? '',\n  geo_source: a.geo_source || 'none', confidence: a.confidence ?? 0, cod_amount: i.cod, status: 'assigned', driver_id: 'D-DEMO', run_id: 'R-' + now.toFormat('yyMMdd') + '-D-DEMO',\n  stop_no: st.stop, eta: now.plus({ minutes: 25 }).toFormat('HH:mm'), attempts: 0, failure_reason: '', reschedule_date: '', proof_ai: '', proof_note: '', cod_collected: '', delivered_at: '', track_token: tok },\n  answer: { ok: true, order_id: id, address: a, track: id + '.' + tok, driver_url: base + 'webhook/shahna-driver?d=D-DEMO&k=demo-driver' } } }];"
    },
-   "id": "031c59a2-cadc-4bbd-af3a-56c0e31ab30a",
+   "id": "31578db1-4964-418d-8bde-09b0a780c685",
    "name": "Demo Order Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -360,7 +360,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json.row }];"
    },
-   "id": "6b8d30b4-7412-45a4-a4ff-695e608670b1",
+   "id": "8b5c236d-1160-4dcc-8af6-03b50a9f0ede",
    "name": "Demo Row Out",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -394,7 +394,7 @@
      "useAppend": true
     }
    },
-   "id": "0235adca-0371-434e-9314-c913178ee792",
+   "id": "5832de54-8bdd-418d-b817-478e2a6a4d52",
    "name": "Save Demo Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -412,7 +412,7 @@
    "parameters": {
     "jsCode": "const r = $('Demo Order Row').first().json.row;\nreturn [{ json: { time: r.created_at, order_id: r.order_id, event: 'created', detail: 'website demo · zone ' + (r.zone || 'unknown') + ' · assigned to the demo driver' } }];"
    },
-   "id": "5f15467c-2bc7-480e-b992-e427c858bae9",
+   "id": "45e9d145-f77e-4495-80f1-ab90e3ea124a",
    "name": "Demo Event",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -446,7 +446,7 @@
      "useAppend": true
     }
    },
-   "id": "1a6f9a16-a3b6-4d60-bc24-095ca46a3b03",
+   "id": "3c540322-9b89-430e-989b-ce90ca93106e",
    "name": "Log Demo Event",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -464,7 +464,7 @@
    "parameters": {
     "jsCode": "return [{ json: $('Demo Order Row').first().json.answer }];"
    },
-   "id": "160e27b2-38b8-4944-94a2-7d4b724f2ba2",
+   "id": "4964e582-6ea7-472d-a3d9-52aef3782420",
    "name": "Demo Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -488,7 +488,7 @@
      }
     }
    },
-   "id": "13630e8c-6f41-40a7-ae1f-6216bedc9a0b",
+   "id": "46c9b736-548e-4ebe-a4c0-55eb24ebdcec",
    "name": "Send Demo Order",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -501,7 +501,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "8fb4c4db-592a-40f7-b3e4-2906597db485",
+   "id": "cd94af1f-d883-4e71-ad01-8cc11ee0418d",
    "name": "Order Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -525,7 +525,7 @@
      }
     }
    },
-   "id": "721b877a-8cec-456e-b515-4183ddb5ff79",
+   "id": "f9dd4293-aca1-4d10-a2bb-9949c698723a",
    "name": "Send Order Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -543,7 +543,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "cc14a775-b947-4009-8cca-69354139d038",
+   "id": "6f9b807d-ac1c-414e-842d-d56072d5226c",
    "name": "Board Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -551,7 +551,7 @@
     0,
     560
    ],
-   "webhookId": "1cad50e5-2095-403d-9b70-2736df1b86d7"
+   "webhookId": "dfaf1a65-e5ee-4ae4-beb5-e4383a8ffb55"
   },
   {
    "parameters": {
@@ -567,7 +567,7 @@
     },
     "options": {}
    },
-   "id": "2b1b6ced-68ac-451a-8e5c-be6f31ea7ec9",
+   "id": "42bc1aa3-5494-49c7-a2f2-afd925ad6498",
    "name": "Board Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -597,7 +597,7 @@
     },
     "options": {}
    },
-   "id": "6066ef81-baef-45fd-a845-86e07e897285",
+   "id": "420590b3-d5ce-4a35-baed-dd67d31a3901",
    "name": "Board Runs",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -627,7 +627,7 @@
     },
     "options": {}
    },
-   "id": "86e58eff-436e-4e88-ad22-d52daf79de22",
+   "id": "3bc678cd-c962-4333-a7a9-60f17ff46fd7",
    "name": "Board Drivers",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -657,7 +657,7 @@
     },
     "options": {}
    },
-   "id": "49897c72-3531-49e4-b371-206c2ed7c4ca",
+   "id": "6a75599a-e540-4cd6-a89e-03212e168a56",
    "name": "Board Events",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -687,7 +687,7 @@
     },
     "options": {}
    },
-   "id": "8cfa7ae2-eec1-489d-a5b8-154a21a342c5",
+   "id": "b0e04a01-ae95-4e79-a4b3-7dbe6a37aac4",
    "name": "Board Zones",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -707,7 +707,7 @@
    "parameters": {
     "jsCode": "// The live operations board for the website: anonymous points, statuses, runs, cash and recent events.\nconst orders = $('Board Orders').all().map(i => i.json).filter(o => o.order_id);\nconst runs = $('Board Runs').all().map(i => i.json).filter(r => r.run_id);\nconst names = Object.fromEntries($('Board Drivers').all().map(i => i.json).map(d => [d.driver_id, String(d.name).replace(/ \\(sample\\)/, '')]));\nconst day = runs.map(r => r.date).sort().pop() || '';\nconst dayRuns = runs.filter(r => r.date === day);\nconst runIds = new Set(dayRuns.map(r => r.run_id));\nconst active = orders.filter(o => runIds.has(o.run_id) || ['new', 'rescheduled', 'needs_address'].includes(o.status) || (o.source === 'website' && String(o.created_at).slice(0, 10) >= day));\nconst count = (arr, k) => arr.reduce((m, x) => (m[x[k]] = (m[x[k]] || 0) + 1, m), {});\nconst r3 = v => Math.round(Number(v) * 1000) / 1000;\nreturn [{ json: { ok: true, updated: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), day,\n  totals: { orders: orders.length, active: active.length, by_status: count(active, 'status'),\n    cash_expected: dayRuns.reduce((s, r) => s + (Number(r.cod_expected) || 0), 0),\n    cash_collected: orders.filter(o => runIds.has(o.run_id) && o.status === 'delivered').reduce((s, o) => s + (Number(o.cod_collected) || 0), 0) },\n  points: active.filter(o => o.lat !== '' && o.lng !== '').map(o => ({ id: o.order_id, lat: r3(o.lat), lng: r3(o.lng), status: o.status, zone: o.zone, stop: o.stop_no, driver: o.driver_id, demo: o.source === 'website' })),\n  runs: dayRuns.map(r => { const os = orders.filter(o => o.run_id === r.run_id); return { run_id: r.run_id, driver: names[r.driver_id] || r.driver_id, driver_id: r.driver_id, zone: r.zone, stops: os.length, km: Number(r.distance_km) || 0,\n    delivered: os.filter(o => o.status === 'delivered').length, failed: os.filter(o => ['rescheduled', 'returned'].includes(o.status)).length, status: r.status }; }),\n  zones: $('Board Zones').all().map(i => i.json).filter(z => z.zone).map(z => ({ zone: z.zone, lat: Number(z.hub_lat), lng: Number(z.hub_lng), fee: Number(z.fee) })),\n  events: $('Board Events').all().map(i => i.json).filter(e => e.order_id).slice(-14).reverse().map(e => ({ time: e.time, order_id: e.order_id, event: e.event, detail: String(e.detail || '').replace(/\\b0\\d{2}\\*+\\d+\\b/g, '').slice(0, 120) }))\n} }];"
    },
-   "id": "57d2a2b8-1d08-4d0f-83cb-df1229db111c",
+   "id": "943fa292-508c-4a55-bbe1-ce1d61188965",
    "name": "Build Board",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -731,7 +731,7 @@
      }
     }
    },
-   "id": "eaa77299-ff34-4586-b7c5-ce70f0d3d1a6",
+   "id": "af92876a-b8a0-45b9-b349-038185fedc7a",
    "name": "Send Board",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -749,7 +749,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "1fed8757-00cd-4a73-b733-108f8d813c77",
+   "id": "65385bb5-2375-490c-91b4-156591cbb0ea",
    "name": "Track Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -757,7 +757,7 @@
     0,
     800
    ],
-   "webhookId": "89b377e2-d2a6-4c4d-b141-faf56d063e94"
+   "webhookId": "69ccd869-705c-41e6-bc22-59538fc2b737"
   },
   {
    "parameters": {
@@ -773,7 +773,7 @@
     },
     "options": {}
    },
-   "id": "244055bd-bdac-4e36-bb5c-16ef1c4d3d78",
+   "id": "bf16ddae-90f1-4a1c-99cf-6e3d532afa9d",
    "name": "Track Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -803,7 +803,7 @@
     },
     "options": {}
    },
-   "id": "feeea1cf-1508-4ac9-a8ad-ecbaad6f700f",
+   "id": "31735526-f8b8-4b63-9473-eddf35de5a6a",
    "name": "Track Events",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -833,7 +833,7 @@
     },
     "options": {}
    },
-   "id": "ea3fa8ed-7bae-46a2-ad01-cfef055f7146",
+   "id": "edbc6439-4b17-4cf6-8569-2bca9040b95f",
    "name": "Track Drivers",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -853,7 +853,7 @@
    "parameters": {
     "jsCode": "// What a customer sees with their private tracking code: status, ETA, how many stops before them, and the timeline.\nconst q = $('Track Request').first().json.query || {};\nconst [oid, tok] = String(q.t || '').split('.');\nconst orders = $('Track Orders').all().map(i => i.json);\nconst o = orders.find(x => x.order_id === oid && x.track_token === tok && tok);\nif (!o) return [{ json: { ok: false, error: 'No order matches this tracking code.' } }];\nconst d = $('Track Drivers').all().map(i => i.json).find(x => x.driver_id === o.driver_id);\nconst ahead = o.run_id && ['assigned', 'out'].includes(o.status) ? orders.filter(x => x.run_id === o.run_id && Number(x.stop_no) < Number(o.stop_no) && ['assigned', 'out'].includes(x.status)).length : null;\nreturn [{ json: { ok: true, order: { id: o.order_id, status: o.status, eta: o.eta, stop: o.stop_no, ahead, driver: d ? String(d.name).replace(/ \\(sample\\)/, '').split(' ')[0] : '',\n  address: o.address_clean, zone: o.zone, lat: o.lat, lng: o.lng, cod: Number(o.cod_amount) || 0, reschedule_date: o.reschedule_date, proof: o.proof_ai, delivered_at: o.delivered_at },\n  timeline: $('Track Events').all().map(i => i.json).filter(e => e.order_id === o.order_id).map(e => ({ time: e.time, event: e.event, detail: e.detail })) } }];"
    },
-   "id": "0168f8a9-7f25-4f62-a838-fd82823bb5b4",
+   "id": "23a093bc-d5ab-4049-b12c-2b56fdfe3b8d",
    "name": "Track Info",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -877,7 +877,7 @@
      }
     }
    },
-   "id": "4149b306-4766-469e-82d1-44c31a70904e",
+   "id": "24a67ab7-b363-49ac-a189-10ab945d4437",
    "name": "Send Track",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
