@@ -8,7 +8,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "5f434eed-7d5f-4243-85cf-720aaae437b0",
+   "id": "56621011-2772-4f6f-bcb1-b7349f4a3854",
    "name": "Store Order (API)",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -16,7 +16,7 @@
     0,
     0
    ],
-   "webhookId": "7b374a0e-784a-4589-8406-eea91570a914"
+   "webhookId": "b5e099a7-7937-4f6f-b789-88e2defcf9dd"
   },
   {
    "parameters": {
@@ -32,7 +32,7 @@
     },
     "options": {}
    },
-   "id": "fb37dd46-20f0-4126-8395-f7dafdd651f8",
+   "id": "5215adfe-cb19-4f7e-8cb1-3918e2691a74",
    "name": "Store Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -52,7 +52,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Store Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Online stores send JSON with their key in the x-store-key header.\nconst r = $('Store Order (API)').first().json, b = r.body || {};\nif (!S.store_key || r.headers?.['x-store-key'] !== S.store_key) return [{ json: { ok: false, via: 'api', error: 'Invalid or missing x-store-key header.' } }];\nreturn [{ json: { ok: true, via: 'api', merchant: b.merchant || 'Online store', customer_name: b.customer_name, customer_email: b.customer_email || '', customer_phone: b.customer_phone || '', address_raw: b.address, cod_amount: b.cod_amount ?? 0, external_ref: b.reference || '' } }];"
    },
-   "id": "8fa77874-8579-4f73-9743-6146ce7a5d15",
+   "id": "d9237ed5-82b0-497c-9aff-38d4dc9843f8",
    "name": "Store Input",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -108,7 +108,7 @@
      "appendAttribution": false
     }
    },
-   "id": "c57e61ec-b68f-4cd4-84d7-3970fddf91d9",
+   "id": "ff4572b4-1ac8-4c6e-ba76-88195b2066a6",
    "name": "New Delivery Order (Form)",
    "type": "n8n-nodes-base.formTrigger",
    "typeVersion": 2.5,
@@ -116,13 +116,13 @@
     0,
     260
    ],
-   "webhookId": "1693cfb8-d4ee-437c-8385-b1a01dc06e29"
+   "webhookId": "edaf0a9c-b55b-4903-9e0f-a4b5cad7e374"
   },
   {
    "parameters": {
     "jsCode": "const b = $json;\nreturn [{ json: { ok: true, via: 'form', merchant: b.merchant, customer_name: b.customer_name, customer_email: b.customer_email || '', customer_phone: b.customer_phone, address_raw: b.address, cod_amount: b.cod ?? 0, external_ref: '' } }];"
    },
-   "id": "36b688a9-1d3b-4a31-a3e1-a91ab3b7cd1d",
+   "id": "e8684b68-a3c5-4235-b713-e0a8767c4851",
    "name": "Form Input",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -135,7 +135,7 @@
    "parameters": {
     "jsCode": "// One shape for every way in. Every order gets an ID and a private tracking token.\nconst i = $json;\nif (!i.ok) return [{ json: i }];\nconst s = (v, n = 160) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst name = s(i.customer_name, 80), addr = s(i.address_raw, 400), cod = Number(i.cod_amount);\nif (!name || addr.length < 8) return [{ json: { ok: false, via: i.via, error: 'Customer name and a full address are required.' } }];\nif (!Number.isFinite(cod) || cod < 0 || cod > 100000) return [{ json: { ok: false, via: i.via, error: 'Cash on delivery must be a number between 0 and 100,000.' } }];\nconst now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nreturn [{ json: { ok: true, via: i.via, order_id: 'SH-' + now.toFormat('yyMMdd') + '-' + rnd(4), created_at: now.toFormat('yyyy-MM-dd HH:mm'),\n  merchant: s(i.merchant, 80) || 'Store', customer_name: name, customer_email: s(i.customer_email, 120), customer_phone: s(i.customer_phone, 30), address_raw: addr, cod_amount: Math.round(cod), track_token: rnd(10) } }];"
    },
-   "id": "40c95dfd-2954-4276-ac6e-4dfb41f1f925",
+   "id": "0b1bf6e4-b781-491b-85f6-96f9c5243308",
    "name": "Check Order",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -155,7 +155,7 @@
      },
      "conditions": [
       {
-       "id": "c03e14a5-2e83-48ed-b06d-bd318fe6192a",
+       "id": "21be871b-055b-4698-b8d9-65c6caa7843d",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -169,7 +169,7 @@
     },
     "options": {}
    },
-   "id": "b6489a68-8966-4fd9-ace5-895cbd8b6a8c",
+   "id": "0232b3c3-85a7-4f07-8eca-16e51761ca7f",
    "name": "Order OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -222,7 +222,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "a849a672-9879-4f39-abdf-f98e3f9ece7f",
+   "id": "05e2e6aa-01c7-4404-a31e-4209493d05e6",
    "name": "Clean Address",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -235,7 +235,7 @@
    "parameters": {
     "jsCode": "const o = $('Check Order').first().json, a = $json;\nreturn [{ json: { order_id: o.order_id, created_at: o.created_at, source: o.via, merchant: o.merchant, customer_name: o.customer_name, customer_email: o.customer_email,\n  customer_phone: o.customer_phone, address_raw: o.address_raw, address_clean: a.address_clean || o.address_raw, landmark: a.landmark || '', area: a.area || '', zone: a.zone || '',\n  lat: a.lat ?? '', lng: a.lng ?? '', geo_source: a.geo_source || 'none', confidence: a.confidence ?? 0, cod_amount: o.cod_amount, status: a.ok === false ? 'needs_address' : 'new',\n  driver_id: '', run_id: '', stop_no: '', eta: '', attempts: 0, failure_reason: '', reschedule_date: '', proof_ai: '', proof_note: '', cod_collected: '', delivered_at: '', track_token: o.track_token } }];"
    },
-   "id": "242f5ccc-7abf-46e1-9310-ff1a0c633821",
+   "id": "f0c6792d-5237-401c-8fee-ae671185f212",
    "name": "Order Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -269,7 +269,7 @@
      "useAppend": true
     }
    },
-   "id": "ab181cee-ea53-41bc-abaf-568070c6e83b",
+   "id": "790ebc82-208c-44b0-8e04-d4a12e4e1435",
    "name": "Save Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -287,7 +287,7 @@
    "parameters": {
     "jsCode": "const o = $('Order Row').first().json;\nreturn [{ json: { time: o.created_at, order_id: o.order_id, event: 'created', detail: 'via ' + o.source + ' · zone ' + (o.zone || 'unknown') + ' · address confidence ' + o.confidence + '%' } }];"
    },
-   "id": "7872295c-df5f-4951-afc0-c332c7a5cf7c",
+   "id": "06c2052e-f3b4-4513-b79b-306d8d00b631",
    "name": "Event Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -321,7 +321,7 @@
      "useAppend": true
     }
    },
-   "id": "9748abbf-d6b7-4b0f-9e89-a00bc7eddf80",
+   "id": "277339ed-074a-4b10-9edc-351a782a2cf4",
    "name": "Log Event",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -349,7 +349,7 @@
     },
     "options": {}
    },
-   "id": "bcb9fe68-7f64-4e94-b4ee-1e28f66e736a",
+   "id": "6ffc8055-1a9c-46fb-a6e6-fb7389e6eea0",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -369,7 +369,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst o = $('Order Row').first().json, a = $('Clean Address').first().json;\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst track = (S.site_url || '').replace(/\\/?$/, '/') + '#track=' + o.order_id + '.' + o.track_token;\nconst check = a.needs_check || !o.zone;\nconst customer = `<div style=\"font-family:Arial,sans-serif;max-width:560px\"><h2 style=\"margin:0\">📦 Your order is on its way to us</h2><p>Hi ${esc(o.customer_name)}, ${esc(o.merchant)} sent your order <b>${o.order_id}</b> with ${esc(S.company_name || 'Shahna')}.</p>\n<p>Delivering to: <b>${esc(o.address_clean)}</b>${o.landmark ? ' (' + esc(o.landmark) + ')' : ''}${o.cod_amount ? '<br>Cash on delivery: <b>' + o.cod_amount + ' EGP</b>' : ''}</p>\n<p><a href=\"${track}\" style=\"display:inline-block;padding:10px 16px;background:#F5A524;color:#1B1D21;border-radius:8px;text-decoration:none;font-weight:700\">Track your order</a></p></div>`;\nconst tg = `⚠️ <b>Address needs a call</b>\\n${o.order_id} · ${esc(o.customer_name)} · ${esc(o.customer_phone)}\\n“${esc(o.address_raw)}”\\nAI read: ${esc(o.address_clean)} · zone ${esc(o.zone || 'none')} · ${o.confidence}%\\nMissing: ${esc((a.missing || []).join(', ') || '-')}`;\nreturn [{ json: { customer, has_email: !!o.customer_email, to: o.customer_email, check, tg, chat: S.telegram_chat_id || '', dispatcher: S.dispatcher_email,\n  dispatcher_html: '<div style=\"font-family:Arial,sans-serif\">' + tg.replace(/\\n/g, '<br>') + '</div>', track } }];"
    },
-   "id": "e8fbedee-f781-4dd8-8419-97af7de293bc",
+   "id": "1e3be437-9b6c-4335-9815-d01e3a56711c",
    "name": "Build Notices",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -389,7 +389,7 @@
      },
      "conditions": [
       {
-       "id": "d9cf3f63-f6b7-4ad0-910e-771a664c76af",
+       "id": "af90829f-2d01-4489-8385-9f88e7feec51",
        "leftValue": "={{ $json.has_email }}",
        "rightValue": "",
        "operator": {
@@ -403,7 +403,7 @@
     },
     "options": {}
    },
-   "id": "9b3085ca-8ced-4be5-ab80-9a3d4cde8f9d",
+   "id": "d9d89959-393c-444c-a397-6a572629e9f6",
    "name": "Customer Email?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -422,7 +422,7 @@
      "appendAttribution": false
     }
    },
-   "id": "cbce920d-8f0b-4d7e-bde8-e47c4fd6ad43",
+   "id": "a16b9f90-9545-49bb-9ae5-0769414b0200",
    "name": "Email Customer",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -448,7 +448,7 @@
      },
      "conditions": [
       {
-       "id": "c8580023-4899-4b6e-865a-ffbe6ac44285",
+       "id": "ae8fcfb6-0d5f-48b6-89a1-6fd63d9feab4",
        "leftValue": "={{ $('Build Notices').first().json.check }}",
        "rightValue": "",
        "operator": {
@@ -462,7 +462,7 @@
     },
     "options": {}
    },
-   "id": "ca45bc22-b7c8-4b5c-b6b1-25494a96a009",
+   "id": "20aefac0-7063-4425-8267-f0cab14127d4",
    "name": "Address Unsure?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -481,7 +481,7 @@
      "appendAttribution": false
     }
    },
-   "id": "86254ac3-f27d-4093-b951-3089ad713cb6",
+   "id": "cea07c29-670b-4dc3-b7eb-a36676a73291",
    "name": "Email Dispatcher",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -507,7 +507,7 @@
      },
      "conditions": [
       {
-       "id": "99d6bf4d-222c-4c50-aa5b-fdcaeed92e55",
+       "id": "ec9ec2de-98af-40a6-a450-32939e86b575",
        "leftValue": "={{ !!$('Build Notices').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -521,7 +521,7 @@
     },
     "options": {}
    },
-   "id": "32f9ec76-46b0-47b5-bc48-60664ef3b909",
+   "id": "1c068e10-6b23-4a4c-a560-a8cfbc881f98",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -539,7 +539,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "ea7322e3-2b2f-4c5b-a1f4-aedb40f0dcb8",
+   "id": "2121683c-305f-4c56-b069-e222d0d720ee",
    "name": "Alert Dispatcher",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -565,7 +565,7 @@
      },
      "conditions": [
       {
-       "id": "50537e74-ac38-4d39-853f-ba5277e349bf",
+       "id": "099efa1b-45dd-4d60-81e3-b9ae81c70e76",
        "leftValue": "={{ $('Check Order').first().json.via === 'api' }}",
        "rightValue": "",
        "operator": {
@@ -579,7 +579,7 @@
     },
     "options": {}
    },
-   "id": "907d648b-04f6-4f72-bb50-9a4c4a3298d5",
+   "id": "ea65d693-2e2c-46b1-a2be-f268d0cc0536",
    "name": "From Store API?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -592,7 +592,7 @@
    "parameters": {
     "jsCode": "const o = $('Order Row').first().json;\nreturn [{ json: { ok: true, order_id: o.order_id, status: o.status, zone: o.zone, address_clean: o.address_clean, confidence: o.confidence, tracking_url: $('Build Notices').first().json.track } }];"
    },
-   "id": "df382117-ce05-4d76-ae08-d93bae83068c",
+   "id": "04df1231-e84c-4dd5-98de-3a4d01959d3c",
    "name": "API Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -616,7 +616,7 @@
      }
     }
    },
-   "id": "36b7d6a7-5889-4d7a-8008-83f9204ff8e0",
+   "id": "4550abb5-2b89-4669-a37b-90267c261838",
    "name": "Answer Store",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -632,7 +632,7 @@
     "completionMessage": "={{ 'Address read as: ' + $('Order Row').first().json.address_clean + ' · zone ' + ($('Order Row').first().json.zone || 'unknown') + ' · confidence ' + $('Order Row').first().json.confidence + '%. ' + ($('Build Notices').first().json.check ? 'The dispatcher will call the customer to confirm the address.' : 'It will go out with the next dispatch.') }}",
     "options": {}
    },
-   "id": "c3a64455-49ce-4f9b-9e03-c391e7ba4a4b",
+   "id": "5cb3e399-a23e-458c-9cdd-ab685418c21d",
    "name": "Show Order Result",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -652,7 +652,7 @@
      },
      "conditions": [
       {
-       "id": "41a2f373-06a5-4a9a-aa0a-b0e28596c66e",
+       "id": "32c7d3c2-5dab-4ac3-a8a7-7b93f21ecb2a",
        "leftValue": "={{ $json.via === 'api' }}",
        "rightValue": "",
        "operator": {
@@ -666,7 +666,7 @@
     },
     "options": {}
    },
-   "id": "4944bb38-84d8-42a9-8f02-a2a4553e0e6e",
+   "id": "ecd54c06-1e38-49a7-8a87-d5a7db4e914d",
    "name": "Problem From API?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -679,7 +679,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "fb0389f9-187b-4c25-826e-ea3ea1189c1f",
+   "id": "92c87406-0253-4364-8228-812daeccb65c",
    "name": "API Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -703,7 +703,7 @@
      }
     }
    },
-   "id": "781283a7-da1d-4339-9975-c39bf87ed6fc",
+   "id": "106a9435-e265-492e-8ff4-952ee51cf40e",
    "name": "Answer Store Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -719,7 +719,7 @@
     "completionMessage": "={{ $json.error }}",
     "options": {}
    },
-   "id": "20573476-1ec5-4822-9b73-02d153a2e052",
+   "id": "1532ff84-5328-46c9-ae8e-3b818a8651ba",
    "name": "Show Problem",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
