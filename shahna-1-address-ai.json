@@ -1,0 +1,277 @@
+{
+ "name": "Shahna 1 · Address AI",
+ "nodes": [
+  {
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "address_raw"
+      },
+      {
+       "name": "hint"
+      }
+     ]
+    }
+   },
+   "id": "c4ef11c5-006a-4df6-a216-51dc34f375a3",
+   "name": "Address Input",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Zones",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "2ab6c912-8652-4b11-9302-ee4ce4401f94",
+   "name": "Read Zones",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Messy Cairo addresses (Arabic, English, Franco, landmarks) go to Gemini, which returns the parts.\nconst raw = String($('Address Input').first().json.address_raw || '').replace(/\\s+/g, ' ').trim().slice(0, 400);\nconst zones = $('Read Zones').all().map(i => i.json).filter(z => z.zone).map(z => z.zone).join(', ');\nconst prompt = `You clean delivery addresses for a courier in Cairo, Egypt. The address may be Arabic, English or Franco-Arabic, and may describe landmarks instead of numbers.\nAddress: «${raw}»\nOur zones: ${zones}.\nReturn only JSON: {\"is_address\":true,\"street\":\"\",\"building\":\"\",\"floor\":\"\",\"apartment\":\"\",\"landmark\":\"\",\"area\":\"\",\"city\":\"Cairo\",\"clean_address\":\"one tidy line in English: building street, area\",\"clean_address_ar\":\"the same in Arabic\",\"geocode_query\":\"street, area, city, Egypt (best text for OpenStreetMap search)\",\"area_query\":\"area, city, Egypt\",\"missing\":[\"what a driver still needs, e.g. building number, floor\"],\"confidence\":0}\nconfidence is 0-100 for how sure you are that a driver can find this place. If the text is not an address, set is_address to false.`;\nreturn [{ json: { raw, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } } } }];"
+   },
+   "id": "7f5043a8-0dc1-4534-98d0-3835663f4802",
+   "name": "Build Address Prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "1de50ca3-3206-4d11-9899-7447949976cf",
+   "name": "AI Read Address",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 4000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "let a = null;\ntry { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```json\\s*|```\\s*$/g, '')); } catch (e) { a = null; }\nconst raw = $('Build Address Prompt').first().json.raw;\nif (!a) a = { is_address: true, clean_address: raw, geocode_query: raw + ', Cairo, Egypt', area_query: 'Cairo, Egypt', missing: ['AI could not read it'], confidence: 20 };\nconst s = (v, n = 200) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\nreturn [{ json: { raw, is_address: a.is_address !== false, street: s(a.street), building: s(a.building, 40), floor: s(a.floor, 20), apartment: s(a.apartment, 20),\n  landmark: s(a.landmark), area: s(a.area, 80), clean_address: s(a.clean_address, 240) || raw, clean_address_ar: s(a.clean_address_ar, 240),\n  q: s(a.geocode_query, 200) || raw, q2: s(a.area_query, 120) || 'Cairo, Egypt', missing: (Array.isArray(a.missing) ? a.missing : []).map(x => s(x, 60)).filter(Boolean).slice(0, 5),\n  confidence: Math.max(0, Math.min(100, Number(a.confidence) || 0)) } }];"
+   },
+   "id": "853a2ff1-9c42-4090-bb89-a47db58e4ae7",
+   "name": "Parse Address",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=eg&q=' + encodeURIComponent($json.q) }}",
+    "options": {
+     "timeout": 20000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "User-Agent",
+       "value": "OMNA-Shahna/1.0 (n8n demo; omnya22@outlook.com)"
+      },
+      {
+       "name": "Accept-Language",
+       "value": "en,ar"
+      }
+     ]
+    }
+   },
+   "id": "8c10d9b4-5bba-4ef7-91c8-80eb410a7c6f",
+   "name": "Map Street (OpenStreetMap)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    0
+   ],
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=eg&q=' + encodeURIComponent($('Parse Address').first().json.q2) }}",
+    "options": {
+     "timeout": 20000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "User-Agent",
+       "value": "OMNA-Shahna/1.0 (n8n demo; omnya22@outlook.com)"
+      },
+      {
+       "name": "Accept-Language",
+       "value": "en,ar"
+      }
+     ]
+    }
+   },
+   "id": "9477ddf2-787b-48d6-88d9-58f0771f79f9",
+   "name": "Map Area (OpenStreetMap)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    0
+   ],
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Picks the best map point, then the delivery zone: by area name first, otherwise the nearest hub.\nconst a = $('Parse Address').first().json;\nconst zones = $('Read Zones').all().map(i => i.json).filter(z => z.zone);\nconst pick = n => { try { const r = $(n).first().json; const lat = Number(r.lat), lng = Number(r.lon); return Number.isFinite(lat) && Number.isFinite(lng) && lat > 29.5 && lat < 30.5 && lng > 30.7 && lng < 31.9 ? { lat, lng } : null; } catch (e) { return null; } };\nconst street = pick('Map Street (OpenStreetMap)'), area = pick('Map Area (OpenStreetMap)');\nconst text = (a.area + ' ' + a.clean_address + ' ' + a.clean_address_ar + ' ' + a.raw).toLowerCase();\nlet zone = zones.find(z => String(z.areas || '').split(',').map(x => x.trim().toLowerCase()).filter(x => x.length > 2).some(k => text.includes(k)));\nconst km = (p, q) => { const R = 6371, t = x => x * Math.PI / 180, dLat = t(q.lat - p.lat), dLng = t(q.lng - p.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(p.lat)) * Math.cos(t(q.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };\nlet pt = street || area, geo = street ? 'street' : area ? 'area' : 'none';\nif (!zone && pt) { const near = zones.map(z => ({ z, d: km(pt, { lat: Number(z.hub_lat), lng: Number(z.hub_lng) }) })).sort((x, y) => x.d - y.d)[0]; if (near && near.d < 15) zone = near.z; }\nif (!pt && zone) { pt = { lat: Number(zone.hub_lat), lng: Number(zone.hub_lng) }; geo = 'zone hub'; }\nconst cap = { street: 100, area: 70, 'zone hub': 45, none: 20 }[geo];\nconst confidence = Math.round(Math.min(a.confidence, cap));\nconst needs_check = !a.is_address || !zone || confidence < 60;\nreturn [{ json: { ok: a.is_address, error: a.is_address ? '' : 'This does not look like an address.',\n  address_clean: a.clean_address, address_ar: a.clean_address_ar, street: a.street, building: a.building, floor: a.floor, apartment: a.apartment, landmark: a.landmark,\n  area: a.area, zone: zone ? zone.zone : '', fee: zone ? Number(zone.fee) || 0 : '', lat: pt ? Number(pt.lat.toFixed(5)) : '', lng: pt ? Number(pt.lng.toFixed(5)) : '',\n  geo_source: geo, confidence, missing: a.missing, needs_check } }];"
+   },
+   "id": "8ff61ad8-d416-458b-9b4f-647dbd5e69e2",
+   "name": "Assign Zone",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Address Input": {
+   "main": [
+    [
+     {
+      "node": "Read Zones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Zones": {
+   "main": [
+    [
+     {
+      "node": "Build Address Prompt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Address Prompt": {
+   "main": [
+    [
+     {
+      "node": "AI Read Address",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Read Address": {
+   "main": [
+    [
+     {
+      "node": "Parse Address",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parse Address": {
+   "main": [
+    [
+     {
+      "node": "Map Street (OpenStreetMap)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Map Street (OpenStreetMap)": {
+   "main": [
+    [
+     {
+      "node": "Map Area (OpenStreetMap)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Map Area (OpenStreetMap)": {
+   "main": [
+    [
+     {
+      "node": "Assign Zone",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

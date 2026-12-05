@@ -1,0 +1,1684 @@
+{
+ "name": "Shahna 4 · Driver App & Proof",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "shahna-driver",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "5f079f4c-f04d-41c5-b2af-83a9990eea90",
+   "name": "Driver Page",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "afeadc58-692d-4d85-ba18-fd4fa64e6d68"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Drivers",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "6ddd7b7c-0267-4fdc-8fd9-63b86268b26b",
+   "name": "Read Drivers",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "5e7882f5-8344-42a1-b684-e48e5e748d78",
+   "name": "Read Orders",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "2e9e8b61-e918-4acb-ae73-83945ac01b53",
+   "name": "Read Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\n// The driver's phone page: today's stops in route order, with Navigate, Delivered (photo + cash) and Failed.\nconst q = $('Driver Page').first().json.query || {};\nconst d = $('Read Drivers').all().map(i => i.json).find(x => x.driver_id === q.d && x.token === q.k && x.token);\nif (!d) return [{ json: { html: shell('Shahna', '<main><div class=\"msg\">This driver link is not valid.</div></main>') } }];\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/');\nconst all = $('Read Orders').all().map(i => i.json).filter(o => o.order_id && o.driver_id === d.driver_id && o.run_id);\nconst latestRun = all.map(o => o.run_id).sort().pop();\nlet mine = d.driver_id === 'D-DEMO' ? all.slice(-15) : all.filter(o => o.run_id === latestRun);\nmine.sort((a, b) => (Number(a.stop_no) || 0) - (Number(b.stop_no) || 0));\nconst open = mine.filter(o => ['assigned', 'out'].includes(o.status));\nconst cash = mine.filter(o => o.status === 'delivered').reduce((s, o) => s + (Number(o.cod_collected) || 0), 0);\nconst flash = q.m ? `<div class=\"msg\">${esc(q.m)}</div>` : '';\nconst card = o => { const done = !['assigned', 'out'].includes(o.status);\n  const nav = o.lat !== '' ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address_clean)}`;\n  const hidden = `<input type=\"hidden\" name=\"d\" value=\"${esc(d.driver_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"o\" value=\"${esc(o.order_id)}\">`;\n  return `<div class=\"card${done ? ' done' : ''}\"><span class=\"st ${esc(o.status)}\">${esc(o.status)}</span><span class=\"no\">${esc(o.stop_no || '•')}</span><b>${esc(String(o.customer_name).split(' ')[0])}</b> · ETA ${esc(o.eta || '-')}\n  <div class=\"addr\">${esc(o.address_clean)}</div><div class=\"lm\">${esc(o.landmark)}${o.cod_amount > 0 ? ' · 💵 collect <b>' + esc(o.cod_amount) + ' EGP</b>' : ' · prepaid'}</div>\n  ${done ? (o.proof_note ? `<div class=\"lm\" style=\"margin-top:6px\">${esc(o.proof_note)}</div>` : '') : `<div class=\"row\"><a class=\"btn\" href=\"${nav}\" target=\"_blank\">🧭 Navigate</a></div>\n  <details><summary>✅ Delivered</summary><form method=\"post\" action=\"${base}webhook/shahna-stop\" enctype=\"multipart/form-data\">${hidden}<input type=\"hidden\" name=\"action\" value=\"delivered\">\n   <label>Photo of the handover or the parcel at the door</label><input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\">\n   <label>Cash collected (EGP)</label><input type=\"number\" name=\"cash\" value=\"${esc(o.cod_amount || 0)}\" min=\"0\"><button class=\"ok\">Confirm delivery</button></form></details>\n  <details><summary>✖ Failed</summary><form method=\"post\" action=\"${base}webhook/shahna-stop\" enctype=\"multipart/form-data\">${hidden}<input type=\"hidden\" name=\"action\" value=\"failed\">\n   <label>Reason</label><select name=\"reason\"><option>Customer did not answer</option><option>Wrong or incomplete address</option><option>Customer asked for another day</option><option>Customer refused the parcel</option></select><button class=\"bad\">Report failed attempt</button></form></details>`}</div>`; };\nconst body = `<header><b>🚚 ${esc(d.name)}</b><small>${esc(S.company_name || 'Shahna')} · ${mine.length} stops · ${esc(latestRun || '')}</small></header><main>${flash}\n<div class=\"sum\"><div><b>${open.length}</b>to go</div><div><b>${mine.filter(o => o.status === 'delivered').length}</b>delivered</div><div><b>${cash}</b>EGP cash</div></div>\n${mine.map(card).join('') || '<div class=\"msg\">No stops assigned yet.</div>'}</main>`;\nreturn [{ json: { html: shell('Shahna · ' + d.name, body) } }];"
+   },
+   "id": "c6f68792-e829-4bc1-a494-c7c1bfa312a8",
+   "name": "Build Driver Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "c4b04aa0-66b2-446c-b8ab-acf8f60d3849",
+   "name": "Show Driver Page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "shahna-stop",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "8491c850-a901-47fd-b01f-c71fac9d1dcf",
+   "name": "Stop Update",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    340
+   ],
+   "webhookId": "4625b9e1-c90a-48e7-9123-0a6f6d56c98b"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Drivers",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "ef2b3387-4fd2-42f4-bf06-510f9a2ea69e",
+   "name": "Find Driver",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    340
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "0cb4f8fe-0988-4144-aa88-c8e7454b9a3b",
+   "name": "Find Order",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    340
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b9944041-a257-4da6-846c-9bb81205f4f8",
+   "name": "Stop Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    340
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Stop Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Only the assigned driver, with their own link, can update their own open stop.\nconst b = $('Stop Update').first().json.body || {};\nconst d = $('Find Driver').all().map(i => i.json).find(x => x.driver_id === b.d && x.token === b.k && x.token);\nconst o = $('Find Order').all().map(i => i.json).find(x => x.order_id === b.o);\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/');\nconst back = m => base + 'webhook/shahna-driver?d=' + encodeURIComponent(b.d || '') + '&k=' + encodeURIComponent(b.k || '') + '&m=' + encodeURIComponent(m);\nif (!d || !o || o.driver_id !== d.driver_id) return [{ json: { ok: false, back: back('This stop could not be updated.') } }];\nif (!['assigned', 'out'].includes(o.status)) return [{ json: { ok: false, back: back(o.order_id + ' is already ' + o.status + '.') } }];\nconst bin = $('Stop Update').first().binary || {};\nconst photoKey = Object.keys(bin).find(k => (bin[k].mimeType || '').startsWith('image/'));\nreturn [{ json: { ok: true, action: b.action === 'delivered' ? 'delivered' : 'failed', order: o, driver: { id: d.driver_id, name: d.name }, cash: Math.max(0, Number(b.cash) || 0),\n  reason: String(b.reason || '').slice(0, 80), photoKey: photoKey || '', back, site: (S.site_url || '').replace(/\\/?$/, '/'), base, company: S.company_name || 'Shahna' },\n  binary: photoKey ? { photo: bin[photoKey] } : undefined }];"
+   },
+   "id": "5cc92966-30b7-4814-ad8a-0a2f8e2b31d0",
+   "name": "Check Update",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "33a616ea-b0d7-4cb7-b175-1597937df2ec",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "f5ebce50-20f6-4f39-8f9c-bedb87605b23",
+   "name": "Allowed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1100,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "79e5ab58-a54a-4f1a-b079-0a7d35a2e6df",
+       "leftValue": "={{ $json.action === 'delivered' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "c4601e9a-2fa9-41cf-a991-085cab8c3135",
+   "name": "Delivered?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1320,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// The delivery photo goes to Gemini vision as proof. No photo is allowed, but it is noted.\nconst c = $('Check Update').first().json;\nif (!c.photoKey) return [{ json: { skip: true } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'photo');\nif (buf.length > 6 * 1024 * 1024) return [{ json: { skip: true, note: 'photo too large to check' } }];\nconst mime = $input.first().binary.photo.mimeType || 'image/jpeg';\nconst prompt = 'You check proof-of-delivery photos for a courier in Cairo. Is this photo plausible proof that a parcel was delivered: a parcel or bag at a door, a parcel handed to a person, or a parcel next to a building entrance or apartment number? Return only JSON {\"plausible\":true,\"confidence\":0,\"seen\":\"what you see in under 12 words\",\"concern\":\"what is wrong, or empty\"}.';\nreturn [{ json: { skip: false, body: { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: buf.toString('base64') } }, { text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } } } }];"
+   },
+   "id": "956c8665-98f8-481d-95c9-c9dba796989a",
+   "name": "Photo Check Request",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9b393356-5217-4c12-9df0-cbf5f65750d4",
+       "leftValue": "={{ !$json.skip }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "f25d9acf-0dc1-40d9-8dcc-c1f6c3e40c17",
+   "name": "Has Photo?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1760,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "92eea4db-7e1a-4b61-8d11-aa85132c487f",
+   "name": "AI Check Photo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1980,
+    120
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 4000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const c = $('Check Update').first().json, now = $now.setZone('Africa/Cairo');\nlet v = null;\ntry { if ($('AI Check Photo').isExecuted) v = JSON.parse(($('AI Check Photo').first().json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```json\\s*|```\\s*$/g, '')); } catch (e) { v = null; }\nconst ai = !c.photoKey ? 'no photo' : !v ? 'not checked' : v.plausible ? 'plausible' : 'suspicious';\nconst note = !c.photoKey ? 'Delivered without a photo.' : v ? (v.plausible ? '📸 Photo looks like a real handover: ' : '⚠️ Photo needs a look: ') + String(v.seen || '').slice(0, 80) + (v.concern ? ' (' + String(v.concern).slice(0, 80) + ')' : '') : 'Photo received.';\nconst gap = (Number(c.order.cod_amount) || 0) - c.cash;\nreturn [{ json: { order_id: c.order.order_id, status: 'delivered', proof_ai: ai, proof_note: note + (gap ? ` · cash gap ${gap} EGP` : ''), cod_collected: c.cash, delivered_at: now.toFormat('yyyy-MM-dd HH:mm') } }];"
+   },
+   "id": "8fcdbe85-5683-4cf9-b2ec-1bce6767ed6d",
+   "name": "Delivered Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "order_id"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "51470359-efdc-47b4-a1ee-2dc817ec6427",
+   "name": "Mark Delivered",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2420,
+    200
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $('Delivered Row').first().json;\nreturn [{ json: { time: r.delivered_at, order_id: r.order_id, event: 'delivered', detail: r.proof_note + ' · cash ' + r.cod_collected + ' EGP' } }];"
+   },
+   "id": "fe516012-b8e0-4c9d-95df-6df4d4bcf34e",
+   "name": "Delivered Event",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "afafdae5-61be-4452-afd4-09f100e084da",
+   "name": "Log Delivered",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2860,
+    200
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "532a49f2-f740-4fb1-9f57-0b8fac24384f",
+       "leftValue": "={{ !!$('Check Update').first().json.order.customer_email }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "4bfbfad4-cb19-4aa5-98f7-681dc0718327",
+   "name": "Customer Email?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3080,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Check Update').first().json.order.customer_email }}",
+    "subject": "={{ '✅ Delivered · ' + $('Check Update').first().json.order.order_id }}",
+    "emailType": "html",
+    "message": "={{ '<div style=\"font-family:Arial,sans-serif\"><p>Your order <b>' + $('Check Update').first().json.order.order_id + '</b> was delivered at ' + $('Delivered Row').first().json.delivered_at + '. Thank you!</p></div>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "aff0cbfd-3103-4e39-aaf8-1bcbf249198a",
+   "name": "Email Delivered",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    3300,
+    180
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const c = $('Check Update').first().json;\nconst msg = c.action === 'delivered' ? '✅ ' + c.order.order_id + ' delivered. ' + $('Delivered Row').first().json.proof_note : '↩ ' + c.order.order_id + ': ' + $('Failed Row').first().json.failure_reason + ' · ' + ($('Failed Row').first().json.status === 'returned' ? 'returning to the store after 3 attempts.' : 'rescheduled for ' + $('Failed Row').first().json.reschedule_date + '.');\nconst url = c.back.replace(/&m=.*$/, '') + '&m=' + encodeURIComponent(msg);\nreturn [{ json: { html: `<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=${url}\"><a href=\"${url}\">Back to my stops</a>` } }];"
+   },
+   "id": "c3045a68-f2ad-4893-b1e8-257b4156a650",
+   "name": "Back To Stops",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3520,
+    300
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "9f995301-51f0-4854-a744-2030daa6b21b",
+   "name": "Return To Stops",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    3740,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// A failed stop is rescheduled for the next day; after 3 attempts it goes back to the store.\nconst c = $('Check Update').first().json, now = $now.setZone('Africa/Cairo');\nconst attempts = (Number(c.order.attempts) || 0) + 1;\nconst returned = attempts >= 3 || /refused/i.test(c.reason);\nreturn [{ json: { order_id: c.order.order_id, status: returned ? 'returned' : 'rescheduled', attempts, failure_reason: c.reason, reschedule_date: returned ? '' : now.plus({ days: 1 }).toFormat('yyyy-MM-dd'),\n  driver_id: returned ? c.order.driver_id : '', stop_no: returned ? c.order.stop_no : '', time: now.toFormat('yyyy-MM-dd HH:mm') } }];"
+   },
+   "id": "67e6ea6a-ef11-4c07-9beb-3f569b12073e",
+   "name": "Failed Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    440
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "order_id"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "a306f030-ed3d-4b26-9781-c1f34fe45883",
+   "name": "Mark Failed",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1760,
+    440
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $('Failed Row').first().json;\nreturn [{ json: { time: r.time, order_id: r.order_id, event: r.status, detail: r.failure_reason + ' · attempt ' + r.attempts } }];"
+   },
+   "id": "d9eee009-3d8f-4458-8fae-5bd01b9abe6a",
+   "name": "Failed Event",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    440
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "4d856e61-957f-4051-9ebb-7365382c8493",
+   "name": "Log Failed",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2200,
+    440
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "1cc0397d-62c4-42c8-b487-f12b467212f3",
+       "leftValue": "={{ $('Failed Row').first().json.status === 'rescheduled' && !!$('Check Update').first().json.order.customer_email }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "e5b60665-3ea8-48a7-afef-56e560750c75",
+   "name": "Can Reschedule?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2420,
+    440
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Check Update').first().json.order.customer_email }}",
+    "subject": "={{ '📦 We missed you · choose a new delivery day' }}",
+    "emailType": "html",
+    "message": "={{ '<div style=\"font-family:Arial,sans-serif\"><p>We tried to deliver <b>' + $('Check Update').first().json.order.order_id + '</b> today (' + $('Failed Row').first().json.failure_reason + ').</p><p>It is booked for <b>' + $('Failed Row').first().json.reschedule_date + '</b>. <a href=\"' + $('Check Update').first().json.base + 'webhook/shahna-reschedule?o=' + $('Check Update').first().json.order.order_id + '&k=' + $('Check Update').first().json.order.track_token + '\">Pick another day</a> if that does not suit you.</p></div>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "9c596f76-b4cc-430f-a323-d93aef1516f9",
+   "name": "Email Reschedule Link",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    2640,
+    420
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { html: `<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=${$json.back}\"><a href=\"${$json.back}\">Back</a>` } }];"
+   },
+   "id": "390501fd-cab9-4827-ae87-9b9f5a9f699c",
+   "name": "Not Allowed",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "f9d1aa3d-5988-4447-93f0-25a44b865cf6",
+   "name": "Return With Message",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "shahna-reschedule",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "92dc5b2e-2cd5-465d-b9b7-f20a85483650",
+   "name": "Reschedule Page",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    820
+   ],
+   "webhookId": "036be332-b786-45ad-a828-a1da0d1638ee"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "1392ac48-4774-4bd0-9930-9c1744696c60",
+   "name": "Find Order (reschedule)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    820
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\nconst q = $('Reschedule Page').first().json.query || {};\nconst o = $('Find Order (reschedule)').all().map(i => i.json).find(x => x.order_id === q.o && x.track_token === q.k && x.track_token);\nif (!o || !['rescheduled', 'new', 'failed'].includes(o.status)) return [{ json: { html: shell('Shahna', '<header><b>📦 Shahna</b></header><main><div class=\"msg\">This link is not valid, or the order can no longer be rescheduled.</div></main>') } }];\nconst now = $now.setZone('Africa/Cairo');\nconst days = [1, 2, 3, 4].map(n => now.plus({ days: n })).filter(d => d.weekday !== 5).slice(0, 3);\nconst btn = d => `<form method=\"post\"><input type=\"hidden\" name=\"o\" value=\"${esc(o.order_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"day\" value=\"${d.toFormat('yyyy-MM-dd')}\"><button class=\"ok\" style=\"width:100%\">${d.toFormat('cccc d LLLL')}</button></form>`;\nreturn [{ json: { html: shell('Choose a delivery day', `<header><b>📦 Choose a new delivery day</b><small>${esc(o.order_id)}</small></header><main><div class=\"card\"><div class=\"addr\">${esc(o.address_clean)}</div><div class=\"lm\">Currently booked: ${esc(o.reschedule_date || 'next dispatch')}</div></div>${days.map(btn).join('')}</main>`) } }];"
+   },
+   "id": "6490de4c-adcf-4d5e-98e4-c2e7a3f1b5b2",
+   "name": "Build Reschedule Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    820
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "ac60ce94-54cd-4773-bddf-94a29dfba83a",
+   "name": "Show Reschedule Page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    660,
+    820
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "shahna-reschedule",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "7e2ca89b-12a4-4ac9-87f6-35533061a242",
+   "name": "Reschedule Chosen",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    1020
+   ],
+   "webhookId": "bbd95de9-d99f-436b-8f2c-62762eb52d0f"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "a4299d48-f516-4569-a90f-9050b83cabaa",
+   "name": "Find Order (chosen)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    1020
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\nconst b = $('Reschedule Chosen').first().json.body || {};\nconst o = $('Find Order (chosen)').all().map(i => i.json).find(x => x.order_id === b.o && x.track_token === b.k && x.track_token);\nconst ok = !!o && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.day || '')) && ['rescheduled', 'new', 'failed'].includes(o.status);\nconst html = shell('Shahna', `<header><b>📦 Shahna</b></header><main><div class=\"msg\">${ok ? '✅ Booked for <b>' + esc(b.day) + '</b>. You will get your parcel that day.' : 'This choice could not be saved.'}</div></main>`);\nreturn [{ json: { ok, html, row: ok ? { order_id: o.order_id, status: 'rescheduled', reschedule_date: b.day } : null, ev: ok ? { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), order_id: o.order_id, event: 'customer_rescheduled', detail: 'new day ' + b.day } : null } }];"
+   },
+   "id": "3d41e687-93b2-4a5e-b8a9-31cf3e4e4ba4",
+   "name": "Check Day",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    1020
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "d3ce7bbe-6fa9-4ccc-be43-32c367f3da45",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "ebf84c48-36c4-43d4-a158-4ee683ae852d",
+   "name": "Day OK?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    660,
+    1020
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $json.row }];"
+   },
+   "id": "34c1d058-0675-4fc2-8f86-044b6f667cbe",
+   "name": "Day Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Orders",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "order_id"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "28d33d38-eed2-431e-b2a7-ca4712c36d87",
+   "name": "Save New Day",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1100,
+    960
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $('Check Day').first().json.ev }];"
+   },
+   "id": "5139fedb-1bff-4855-abc6-c4d31f57ea09",
+   "name": "Day Event",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Events",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "404b9da9-4f56-4d75-8dd9-48f090165d4c",
+   "name": "Log New Day",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1540,
+    960
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { html: $('Check Day').first().json.html } }];"
+   },
+   "id": "c985c770-dbe0-4b29-99e7-54c9a1505a24",
+   "name": "Day Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "2c0b80b2-001a-4d4f-bab8-604e08020dcc",
+   "name": "Show Day Saved",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1980,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "7e25416b-d59d-4c3d-b989-ec8cdb979ce7",
+   "name": "Show Day Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    1100
+   ]
+  }
+ ],
+ "connections": {
+  "Driver Page": {
+   "main": [
+    [
+     {
+      "node": "Read Drivers",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Drivers": {
+   "main": [
+    [
+     {
+      "node": "Read Orders",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Orders": {
+   "main": [
+    [
+     {
+      "node": "Read Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Settings": {
+   "main": [
+    [
+     {
+      "node": "Build Driver Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Driver Page": {
+   "main": [
+    [
+     {
+      "node": "Show Driver Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Stop Update": {
+   "main": [
+    [
+     {
+      "node": "Find Driver",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Driver": {
+   "main": [
+    [
+     {
+      "node": "Find Order",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Order": {
+   "main": [
+    [
+     {
+      "node": "Stop Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Stop Settings": {
+   "main": [
+    [
+     {
+      "node": "Check Update",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Update": {
+   "main": [
+    [
+     {
+      "node": "Allowed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Allowed?": {
+   "main": [
+    [
+     {
+      "node": "Delivered?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Not Allowed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Not Allowed": {
+   "main": [
+    [
+     {
+      "node": "Return With Message",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delivered?": {
+   "main": [
+    [
+     {
+      "node": "Photo Check Request",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Failed Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Photo Check Request": {
+   "main": [
+    [
+     {
+      "node": "Has Photo?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Has Photo?": {
+   "main": [
+    [
+     {
+      "node": "AI Check Photo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Delivered Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Check Photo": {
+   "main": [
+    [
+     {
+      "node": "Delivered Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delivered Row": {
+   "main": [
+    [
+     {
+      "node": "Mark Delivered",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mark Delivered": {
+   "main": [
+    [
+     {
+      "node": "Delivered Event",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delivered Event": {
+   "main": [
+    [
+     {
+      "node": "Log Delivered",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Delivered": {
+   "main": [
+    [
+     {
+      "node": "Customer Email?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Customer Email?": {
+   "main": [
+    [
+     {
+      "node": "Email Delivered",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Back To Stops",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Delivered": {
+   "main": [
+    [
+     {
+      "node": "Back To Stops",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Back To Stops": {
+   "main": [
+    [
+     {
+      "node": "Return To Stops",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed Row": {
+   "main": [
+    [
+     {
+      "node": "Mark Failed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mark Failed": {
+   "main": [
+    [
+     {
+      "node": "Failed Event",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed Event": {
+   "main": [
+    [
+     {
+      "node": "Log Failed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Failed": {
+   "main": [
+    [
+     {
+      "node": "Can Reschedule?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Can Reschedule?": {
+   "main": [
+    [
+     {
+      "node": "Email Reschedule Link",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Back To Stops",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Reschedule Link": {
+   "main": [
+    [
+     {
+      "node": "Back To Stops",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reschedule Page": {
+   "main": [
+    [
+     {
+      "node": "Find Order (reschedule)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Order (reschedule)": {
+   "main": [
+    [
+     {
+      "node": "Build Reschedule Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Reschedule Page": {
+   "main": [
+    [
+     {
+      "node": "Show Reschedule Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reschedule Chosen": {
+   "main": [
+    [
+     {
+      "node": "Find Order (chosen)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Order (chosen)": {
+   "main": [
+    [
+     {
+      "node": "Check Day",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Day": {
+   "main": [
+    [
+     {
+      "node": "Day OK?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Day OK?": {
+   "main": [
+    [
+     {
+      "node": "Day Row",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Show Day Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Day Row": {
+   "main": [
+    [
+     {
+      "node": "Save New Day",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save New Day": {
+   "main": [
+    [
+     {
+      "node": "Day Event",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Day Event": {
+   "main": [
+    [
+     {
+      "node": "Log New Day",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log New Day": {
+   "main": [
+    [
+     {
+      "node": "Day Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Day Page": {
+   "main": [
+    [
+     {
+      "node": "Show Day Saved",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}
