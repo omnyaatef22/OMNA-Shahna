@@ -1,0 +1,383 @@
+{
+"board": {
+"ok": true,
+"updated": "2026-12-06 07:19",
+"day": "2026-12-05",
+"totals": {
+"orders": 18,
+"active": 18,
+"by_status": {
+"assigned": 15,
+"rescheduled": 1,
+"delivered": 1,
+"new": 1
+},
+"cash_expected": 4615,
+"cash_collected": 0
+},
+"points": [
+{
+"id": "SH-261205-S01",
+"lat": 30.059,
+"lng": 31.342,
+"status": "assigned",
+"zone": "Nasr City",
+"stop": 2,
+"driver": "D-01",
+"demo": false
+},
+{
+"id": "SH-261205-S02",
+"lat": 30.06,
+"lng": 31.346,
+"status": "assigned",
+"zone": "Nasr City",
+"stop": 3,
+"driver": "D-01",
+"demo": false
+},
+{
+"id": "SH-261205-S03",
+"lat": 30.064,
+"lng": 31.327,
+"status": "assigned",
+"zone": "Nasr City",
+"stop": 1,
+"driver": "D-01",
+"demo": false
+},
+{
+"id": "SH-261205-S04",
+"lat": 30.088,
+"lng": 31.324,
+"status": "assigned",
+"zone": "Heliopolis",
+"stop": 4,
+"driver": "D-01",
+"demo": false
+},
+{
+"id": "SH-261205-S05",
+"lat": 30.105,
+"lng": 31.341,
+"status": "assigned",
+"zone": "Heliopolis",
+"stop": 5,
+"driver": "D-01",
+"demo": false
+},
+{
+"id": "SH-261205-S06",
+"lat": 29.961,
+"lng": 31.258,
+"status": "assigned",
+"zone": "Maadi",
+"stop": 1,
+"driver": "D-02",
+"demo": false
+},
+{
+"id": "SH-261205-S07",
+"lat": 29.957,
+"lng": 31.277,
+"status": "assigned",
+"zone": "Maadi",
+"stop": 2,
+"driver": "D-02",
+"demo": false
+},
+{
+"id": "SH-261205-S08",
+"lat": 30.021,
+"lng": 31.491,
+"status": "assigned",
+"zone": "New Cairo",
+"stop": 1,
+"driver": "D-03",
+"demo": false
+},
+{
+"id": "SH-261205-S09",
+"lat": 30.059,
+"lng": 31.493,
+"status": "assigned",
+"zone": "New Cairo",
+"stop": 2,
+"driver": "D-03",
+"demo": false
+},
+{
+"id": "SH-261205-S10",
+"lat": 30.039,
+"lng": 31.212,
+"status": "assigned",
+"zone": "Dokki & Mohandessin",
+"stop": 1,
+"driver": "D-04",
+"demo": false
+},
+{
+"id": "SH-261205-S11",
+"lat": 30.056,
+"lng": 31.203,
+"status": "assigned",
+"zone": "Dokki & Mohandessin",
+"stop": 3,
+"driver": "D-04",
+"demo": false
+},
+{
+"id": "SH-261205-S12",
+"lat": 30.062,
+"lng": 31.221,
+"status": "assigned",
+"zone": "Downtown & Zamalek",
+"stop": 4,
+"driver": "D-02",
+"demo": false
+},
+{
+"id": "SH-261205-S13",
+"lat": 30.047,
+"lng": 31.24,
+"status": "assigned",
+"zone": "Downtown & Zamalek",
+"stop": 3,
+"driver": "D-02",
+"demo": false
+},
+{
+"id": "SH-261205-S14",
+"lat": 30.052,
+"lng": 31.2,
+"status": "assigned",
+"zone": "Dokki & Mohandessin",
+"stop": 2,
+"driver": "D-04",
+"demo": false
+},
+{
+"id": "SH-261205-WYE9",
+"lat": 30.129,
+"lng": 31.308,
+"status": "delivered",
+"zone": "Heliopolis",
+"stop": 2,
+"driver": "D-DEMO",
+"demo": true
+},
+{
+"id": "SH-261205-AVYU",
+"lat": 30.047,
+"lng": 31.215,
+"status": "new",
+"zone": "Dokki & Mohandessin",
+"stop": "",
+"driver": "",
+"demo": false
+},
+{
+"id": "SH-261206-WNB4",
+"lat": 30.04,
+"lng": 31.205,
+"status": "assigned",
+"zone": "Dokki & Mohandessin",
+"stop": 3,
+"driver": "D-DEMO",
+"demo": true
+}
+],
+"runs": [
+{
+"run_id": "R-261205-D-01",
+"driver": "Karim",
+"driver_id": "D-01",
+"zone": "Nasr City + Heliopolis",
+"stops": 5,
+"km": 7.3,
+"delivered": 0,
+"failed": 0,
+"status": "out"
+},
+{
+"run_id": "R-261205-D-02",
+"driver": "Mostafa",
+"driver_id": "D-02",
+"zone": "Maadi + Downtown & Zamalek",
+"stops": 4,
+"km": 6.9,
+"delivered": 0,
+"failed": 0,
+"status": "out"
+},
+{
+"run_id": "R-261205-D-03",
+"driver": "Youssef",
+"driver_id": "D-03",
+"zone": "New Cairo",
+"stops": 2,
+"km": 8.4,
+"delivered": 0,
+"failed": 0,
+"status": "out"
+},
+{
+"run_id": "R-261205-D-04",
+"driver": "Hassan",
+"driver_id": "D-04",
+"zone": "Dokki & Mohandessin + Downtown & Zamalek",
+"stops": 3,
+"km": 4.1,
+"delivered": 0,
+"failed": 0,
+"status": "out"
+}
+],
+"zones": [
+{
+"zone": "Nasr City",
+"lat": 30.0566,
+"lng": 31.3301,
+"fee": 30
+},
+{
+"zone": "Heliopolis",
+"lat": 30.0911,
+"lng": 31.3225,
+"fee": 30
+},
+{
+"zone": "Maadi",
+"lat": 29.9602,
+"lng": 31.2569,
+"fee": 35
+},
+{
+"zone": "New Cairo",
+"lat": 30.03,
+"lng": 31.47,
+"fee": 45
+},
+{
+"zone": "Dokki & Mohandessin",
+"lat": 30.04,
+"lng": 31.205,
+"fee": 35
+},
+{
+"zone": "Downtown & Zamalek",
+"lat": 30.051,
+"lng": 31.233,
+"fee": 30
+}
+],
+"events": [
+{
+"time": "2026-12-06 7:19",
+"order_id": "SH-261206-WNB4",
+"event": "created",
+"detail": "website demo · zone Dokki & Mohandessin · assigned to the demo driver"
+},
+{
+"time": "2026-12-05 22:25",
+"order_id": "SH-261205-AVYU",
+"event": "created",
+"detail": "via form · zone Dokki & Mohandessin · address confidence 70%"
+},
+{
+"time": "2026-12-05 22:24",
+"order_id": "SH-261205-WDHD",
+"event": "rescheduled",
+"detail": "Customer asked for another day · attempt 1"
+},
+{
+"time": "2026-12-05 22:23",
+"order_id": "SH-261205-WYE9",
+"event": "delivered",
+"detail": "⚠️ Photo needs a look: cartoon illustration of a door and packages (this is a cartoon image, not a real delivery photo) "
+},
+{
+"time": "2026-12-05 22:23",
+"order_id": "SH-261205-WYE9",
+"event": "created",
+"detail": "website demo · zone Heliopolis · assigned to the demo driver"
+}
+]
+},
+"clean": {
+"ok": true,
+"address": {
+"ok": true,
+"error": "",
+"address_clean": "12 Omar Ibn El-Khattab Street, Nasr City",
+"address_ar": "عمارة ١٢، شارع عمر بن الخطاب، مدينة نصر",
+"street": "Omar Ibn El-Khattab Street",
+"building": "12",
+"floor": "3",
+"apartment": "8",
+"landmark": "City Stars",
+"area": "Nasr City",
+"zone": "Nasr City",
+"fee": 30,
+"lat": 30.05212,
+"lng": 31.3422,
+"geo_source": "area",
+"confidence": 70,
+"missing": [],
+"needs_check": false
+}
+},
+"track": {
+"ok": true,
+"order": {
+"id": "SH-261206-WNB4",
+"status": "assigned",
+"eta": "07:44",
+"stop": 3,
+"ahead": 0,
+"driver": "the demo driver",
+"address": "15 League of Arab States Street, Mohandessin",
+"zone": "Dokki & Mohandessin",
+"lat": 30.04,
+"lng": 31.205,
+"cod": 250,
+"reschedule_date": "",
+"proof": "",
+"delivered_at": ""
+},
+"timeline": [
+{
+"time": "2026-12-06 7:19",
+"event": "created",
+"detail": "website demo · zone Dokki & Mohandessin · assigned to the demo driver"
+}
+]
+},
+"demo": {
+"ok": true,
+"order_id": "SH-261206-WNB4",
+"address": {
+"ok": true,
+"address_clean": "15 League of Arab States Street, Mohandessin",
+"address_ar": "15 شارع جامعة الدول العربية، المهندسين",
+"street": "League of Arab States Street",
+"building": "15",
+"floor": "5",
+"apartment": "",
+"landmark": "Beside McDonald's",
+"area": "Mohandessin",
+"zone": "Dokki & Mohandessin",
+"fee": 35,
+"lat": 30.04,
+"lng": 31.205,
+"geo_source": "zone hub",
+"confidence": 45,
+"missing": [
+"apartment"
+],
+"needs_check": true
+},
+"track": "SH-261206-WNB4.4WPBYNMV79",
+"driver_url": "https://zesty-charting-overflow.ngrok-free.dev/webhook/shahna-driver?d=D-DEMO&k=demo-driver"
+}
+}

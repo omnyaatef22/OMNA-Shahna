@@ -12,7 +12,7 @@
      ]
     }
    },
-   "id": "b9667e20-1b6e-4859-ba84-a10248e536a4",
+   "id": "0c800a90-5c7e-4cde-98cc-301cb2038850",
    "name": "Every Evening 21:00",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -35,7 +35,7 @@
     },
     "options": {}
    },
-   "id": "28cf361a-ab9d-4898-94ff-b907c9e102a6",
+   "id": "e94c0f33-2e5c-4d15-9e10-939a6df7c87d",
    "name": "Read Runs",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -65,7 +65,7 @@
     },
     "options": {}
    },
-   "id": "2297e829-2b83-4d69-96a0-155ec27c5b01",
+   "id": "b05fc8ae-0c76-4d46-bffa-c8b95a60913a",
    "name": "Read Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -95,7 +95,7 @@
     },
     "options": {}
    },
-   "id": "4e611ed6-a2f7-4038-aa64-5f03c31f2a9f",
+   "id": "1e9592dc-be92-42c2-b600-de4bde2c6abd",
    "name": "Read Drivers",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -125,7 +125,7 @@
     },
     "options": {}
    },
-   "id": "d7df0aff-7556-4fc7-a2d7-13e8ea167479",
+   "id": "ee2e9b4b-91ac-415f-a6db-04d2a119c580",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -145,7 +145,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Closes today's runs: cash each driver should hand in vs. cash recorded, delivery rate, failure reasons.\n// Stops nobody touched go back to 'new' for tomorrow's dispatch.\nconst today = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd'), stamp = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nconst orders = $('Read Orders').all().map(i => i.json).filter(o => o.order_id);\nconst names = Object.fromEntries($('Read Drivers').all().map(i => i.json).map(d => [d.driver_id, d.name]));\nconst runs = $('Read Runs').all().map(i => i.json).filter(r => r.run_id && r.status === 'out' && r.date <= today);\nconst runUpdates = [], orderResets = [], lines = [];\nlet tDel = 0, tFail = 0, tCash = 0, tGap = 0; const reasons = {};\nfor (const r of runs) {\n  const os = orders.filter(o => o.run_id === r.run_id);\n  const del = os.filter(o => o.status === 'delivered'), failed = os.filter(o => ['rescheduled', 'returned', 'failed'].includes(o.status));\n  const open = os.filter(o => ['assigned', 'out'].includes(o.status));\n  const due = del.reduce((s, o) => s + (Number(o.cod_amount) || 0), 0), got = del.reduce((s, o) => s + (Number(o.cod_collected) || 0), 0);\n  failed.forEach(o => reasons[o.failure_reason || 'other'] = (reasons[o.failure_reason || 'other'] || 0) + 1);\n  open.forEach(o => orderResets.push({ order_id: o.order_id, status: 'new', driver_id: '', run_id: '', stop_no: '', eta: '' }));\n  runUpdates.push({ run_id: r.run_id, status: 'closed', cod_collected: got, delivered: del.length, failed: failed.length, closed_at: stamp });\n  tDel += del.length; tFail += failed.length; tCash += got; tGap += due - got;\n  lines.push({ who: names[r.driver_id] || r.driver_id, run: r.run_id, stops: os.length, del: del.length, failed: failed.length, open: open.length, due, got, gap: due - got });\n}\nif (!runs.length) return [];\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst rate = tDel + tFail ? Math.round(tDel / (tDel + tFail) * 100) : 0;\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🚚 End of day · ${today}</h2><p><b>${tDel}</b> delivered · <b>${tFail}</b> failed · first-attempt success <b>${rate}%</b> · cash collected <b>${tCash} EGP</b>${tGap ? ' · <span style=\"color:#C24B4B\">cash gap ' + tGap + ' EGP</span>' : ''}</p>\n<table style=\"border-collapse:collapse;width:100%\">${lines.map(l => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(l.who)}</b><br><small>${l.run}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\">${l.del}/${l.stops} delivered${l.open ? ' · ' + l.open + ' not attempted' : ''}</td><td style=\"padding:6px;border-bottom:1px solid #eee;${l.gap ? 'color:#C24B4B' : ''}\">${l.got} / ${l.due} EGP</td></tr>`).join('')}</table>\n<p><b>Failure reasons:</b> ${Object.entries(reasons).map(([k, v]) => esc(k) + ' (' + v + ')').join(', ') || 'none'}</p></div>`;\nconst tg = `🧾 <b>End of day ${today}</b>\\n${tDel} delivered · ${tFail} failed · ${tCash} EGP collected` + lines.filter(l => l.gap).map(l => `\\n⚠️ ${esc(l.who)}: cash gap ${l.gap} EGP`).join('');\nreturn [{ json: { html, tg, chat: S.telegram_chat_id || '', to: S.dispatcher_email, runUpdates, orderResets } }];"
    },
-   "id": "041253c7-5226-4cc9-85d7-081ee59c3743",
+   "id": "323ab424-e677-4f1c-96aa-056f924d231a",
    "name": "Reconcile Cash",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -158,7 +158,7 @@
    "parameters": {
     "jsCode": "return $('Reconcile Cash').first().json.runUpdates.map(r => ({ json: r }));"
    },
-   "id": "9e9e35c3-9a3c-4dfa-8ddd-19b3fc5561c4",
+   "id": "3b233cdf-a707-43e0-be20-1c36dc5d58d0",
    "name": "Run Updates",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -192,7 +192,7 @@
     },
     "options": {}
    },
-   "id": "fe9b3ae1-f268-4f33-93e8-ed91ae44877e",
+   "id": "413131e5-6e39-4f24-b5b3-fdadffab5f6e",
    "name": "Close Runs",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -210,7 +210,7 @@
    "parameters": {
     "jsCode": "return $('Reconcile Cash').first().json.orderResets.map(r => ({ json: r }));"
    },
-   "id": "7e9342e2-1029-4335-b9bd-336b0b72e6ce",
+   "id": "f372657e-fc07-4c6c-a133-eedeac4ad9d6",
    "name": "Untouched Stops",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -245,7 +245,7 @@
     },
     "options": {}
    },
-   "id": "f2ca48bf-0ad6-4054-af77-43e3e348bb84",
+   "id": "840bccf9-f5ff-4951-8c95-e60e1398fba7",
    "name": "Back To Tomorrow",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -269,7 +269,7 @@
      "appendAttribution": false
     }
    },
-   "id": "d381d304-8c69-44d9-9b6b-2b1c660422be",
+   "id": "446e1b8b-33b6-4e02-a8c5-ec4c1a16550a",
    "name": "Email Day Report",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -295,7 +295,7 @@
      },
      "conditions": [
       {
-       "id": "22b11102-9fe7-4a37-97bf-b794e4fbb4ea",
+       "id": "d4e0d77e-2398-4b15-8bee-42e51f8c8e39",
        "leftValue": "={{ !!$('Reconcile Cash').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -309,7 +309,7 @@
     },
     "options": {}
    },
-   "id": "37ee73cc-3e47-40cb-aaa1-297f5b5aed3e",
+   "id": "7bc55c3a-d10a-4ddb-b6e8-ab1a3b337e0d",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -327,7 +327,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "996c2f9d-c56e-4d87-bc8e-795605f5862b",
+   "id": "80a52859-9c93-40a0-9497-460c3f95a896",
    "name": "Post Day Report",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -344,7 +344,7 @@
   },
   {
    "parameters": {},
-   "id": "d5e94242-cbf7-49a4-b3e2-a1d59c9a50f7",
+   "id": "c44fe328-d2c3-4e4a-8d77-bc08f708385e",
    "name": "When Any Shahna Workflow Fails",
    "type": "n8n-nodes-base.errorTrigger",
    "typeVersion": 1,
@@ -357,7 +357,7 @@
    "parameters": {
     "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
    },
-   "id": "92d8a038-1387-4516-b479-118c4238b4f6",
+   "id": "166f8c08-1998-4004-ab48-36444cde4680",
    "name": "Error Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -391,7 +391,7 @@
      "useAppend": true
     }
    },
-   "id": "4d578ca6-ef40-49cb-8796-06df653fb945",
+   "id": "186ef3ce-c8f2-44e6-9f85-81be3547c144",
    "name": "Log Error",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -419,7 +419,7 @@
     },
     "options": {}
    },
-   "id": "ced03ae0-90f0-49bf-8565-f0a5f09bb576",
+   "id": "7fc28b11-a355-4207-8de6-b04c00fbffe1",
    "name": "Alert Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -445,7 +445,7 @@
      "appendAttribution": false
     }
    },
-   "id": "ad09fd98-7c2e-4d2f-91a9-b9fd2268696c",
+   "id": "a88e94a3-7a7f-47d7-8086-422c40fd9471",
    "name": "Email Error",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,

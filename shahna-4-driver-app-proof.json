@@ -8,7 +8,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "dbcd01e2-5107-4238-8e4a-c30ce76f69bb",
+   "id": "10590bc3-f06f-4b7c-9c5f-364a9fb48943",
    "name": "Driver Page",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -16,7 +16,7 @@
     0,
     0
    ],
-   "webhookId": "1b1def5e-2c5a-441f-ab91-0872185332da"
+   "webhookId": "b15ee4ce-7d34-4709-8a58-e9c8c809508e"
   },
   {
    "parameters": {
@@ -32,7 +32,7 @@
     },
     "options": {}
    },
-   "id": "7e323e52-0a57-45bf-91a1-48654e716f04",
+   "id": "ef757d83-07d1-4725-a0e3-e5763cf77900",
    "name": "Read Drivers",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -62,7 +62,7 @@
     },
     "options": {}
    },
-   "id": "f0926e81-72d9-4e66-affe-a29ac7cdd484",
+   "id": "c327b3d3-7c88-452f-9de1-cf6ac1dd98f9",
    "name": "Read Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -92,7 +92,7 @@
     },
     "options": {}
    },
-   "id": "d8e54252-d8c8-4973-9eff-cf3d3faa5d54",
+   "id": "6df78f43-301c-402f-94eb-61be5d924378",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -112,7 +112,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\n// The driver's phone page: today's stops in route order, with Navigate, Delivered (photo + cash) and Failed.\nconst q = $('Driver Page').first().json.query || {};\nconst d = $('Read Drivers').all().map(i => i.json).find(x => x.driver_id === q.d && x.token === q.k && x.token);\nif (!d) return [{ json: { html: shell('Shahna', '<main><div class=\"msg\">This driver link is not valid.</div></main>') } }];\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/');\nconst all = $('Read Orders').all().map(i => i.json).filter(o => o.order_id && o.driver_id === d.driver_id && o.run_id);\nconst latestRun = all.map(o => o.run_id).sort().pop();\nlet mine = d.driver_id === 'D-DEMO' ? all.slice(-15) : all.filter(o => o.run_id === latestRun);\nmine.sort((a, b) => (Number(a.stop_no) || 0) - (Number(b.stop_no) || 0));\nconst open = mine.filter(o => ['assigned', 'out'].includes(o.status));\nconst cash = mine.filter(o => o.status === 'delivered').reduce((s, o) => s + (Number(o.cod_collected) || 0), 0);\nconst flash = q.m ? `<div class=\"msg\">${esc(q.m)}</div>` : '';\nconst card = o => { const done = !['assigned', 'out'].includes(o.status);\n  const nav = o.lat !== '' ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address_clean)}`;\n  const hidden = `<input type=\"hidden\" name=\"d\" value=\"${esc(d.driver_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"o\" value=\"${esc(o.order_id)}\">`;\n  return `<div class=\"card${done ? ' done' : ''}\"><span class=\"st ${esc(o.status)}\">${esc(o.status)}</span><span class=\"no\">${esc(o.stop_no || '•')}</span><b>${esc(String(o.customer_name).split(' ')[0])}</b> · ETA ${esc(o.eta || '-')}\n  <div class=\"addr\">${esc(o.address_clean)}</div><div class=\"lm\">${esc(o.landmark)}${o.cod_amount > 0 ? ' · 💵 collect <b>' + esc(o.cod_amount) + ' EGP</b>' : ' · prepaid'}</div>\n  ${done ? (o.proof_note ? `<div class=\"lm\" style=\"margin-top:6px\">${esc(o.proof_note)}</div>` : '') : `<div class=\"row\"><a class=\"btn\" href=\"${nav}\" target=\"_blank\">🧭 Navigate</a></div>\n  <details><summary>✅ Delivered</summary><form method=\"post\" action=\"${base}webhook/shahna-stop\" enctype=\"multipart/form-data\">${hidden}<input type=\"hidden\" name=\"action\" value=\"delivered\">\n   <label>Photo of the handover or the parcel at the door</label><input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\">\n   <label>Cash collected (EGP)</label><input type=\"number\" name=\"cash\" value=\"${esc(o.cod_amount || 0)}\" min=\"0\"><button class=\"ok\">Confirm delivery</button></form></details>\n  <details><summary>✖ Failed</summary><form method=\"post\" action=\"${base}webhook/shahna-stop\" enctype=\"multipart/form-data\">${hidden}<input type=\"hidden\" name=\"action\" value=\"failed\">\n   <label>Reason</label><select name=\"reason\"><option>Customer did not answer</option><option>Wrong or incomplete address</option><option>Customer asked for another day</option><option>Customer refused the parcel</option></select><button class=\"bad\">Report failed attempt</button></form></details>`}</div>`; };\nconst body = `<header><b>🚚 ${esc(d.name)}</b><small>${esc(S.company_name || 'Shahna')} · ${mine.length} stops · ${esc(latestRun || '')}</small></header><main>${flash}\n<div class=\"sum\"><div><b>${open.length}</b>to go</div><div><b>${mine.filter(o => o.status === 'delivered').length}</b>delivered</div><div><b>${cash}</b>EGP cash</div></div>\n${mine.map(card).join('') || '<div class=\"msg\">No stops assigned yet.</div>'}</main>`;\nreturn [{ json: { html: shell('Shahna · ' + d.name, body) } }];"
    },
-   "id": "d1423462-6e9c-40e1-a393-93c04030456f",
+   "id": "caf68921-6aa5-4ff1-ab91-843bd31fce82",
    "name": "Build Driver Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -140,7 +140,7 @@
      }
     }
    },
-   "id": "94b467a8-676c-4a2f-8f6f-2de03687a7a9",
+   "id": "8240655f-924d-4913-9b32-5701cd925cee",
    "name": "Show Driver Page",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -156,7 +156,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "1d2ed609-123e-4d09-a61b-684c384fe6f8",
+   "id": "bbfc1997-41a0-470e-a508-f8a4a04440ad",
    "name": "Stop Update",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -164,7 +164,7 @@
     0,
     340
    ],
-   "webhookId": "fcc6ab45-400b-4a00-a96b-e6f1392619b6"
+   "webhookId": "faa7d3fd-4eb1-45da-8582-044477b2cd6f"
   },
   {
    "parameters": {
@@ -180,7 +180,7 @@
     },
     "options": {}
    },
-   "id": "acdced84-b0a2-4c24-be7d-f0134beb2d34",
+   "id": "481ed172-3ea1-4b0c-8635-1aabd6a07bdb",
    "name": "Find Driver",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -210,7 +210,7 @@
     },
     "options": {}
    },
-   "id": "bea47ea4-683d-4620-a73a-daee49dd3f29",
+   "id": "4a75c6ef-1d82-40e3-9e3e-035e91b2e95d",
    "name": "Find Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -240,7 +240,7 @@
     },
     "options": {}
    },
-   "id": "13c630b1-845a-42d8-8e8d-9b5f05da139e",
+   "id": "84ebff23-d29d-4e7c-bd43-474b0b2b4bb5",
    "name": "Stop Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -260,7 +260,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Stop Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Only the assigned driver, with their own link, can update their own open stop.\nconst b = $('Stop Update').first().json.body || {};\nconst d = $('Find Driver').all().map(i => i.json).find(x => x.driver_id === b.d && x.token === b.k && x.token);\nconst o = $('Find Order').all().map(i => i.json).find(x => x.order_id === b.o);\nconst base = (S.n8n_base || '').replace(/\\/?$/, '/');\nconst back = m => base + 'webhook/shahna-driver?d=' + encodeURIComponent(b.d || '') + '&k=' + encodeURIComponent(b.k || '') + '&m=' + encodeURIComponent(m);\nif (!d || !o || o.driver_id !== d.driver_id) return [{ json: { ok: false, back: back('This stop could not be updated.') } }];\nif (!['assigned', 'out'].includes(o.status)) return [{ json: { ok: false, back: back(o.order_id + ' is already ' + o.status + '.') } }];\nconst bin = $('Stop Update').first().binary || {};\nconst photoKey = Object.keys(bin).find(k => (bin[k].mimeType || '').startsWith('image/'));\nreturn [{ json: { ok: true, action: b.action === 'delivered' ? 'delivered' : 'failed', order: o, driver: { id: d.driver_id, name: d.name }, cash: Math.max(0, Number(b.cash) || 0),\n  reason: String(b.reason || '').slice(0, 80), photoKey: photoKey || '', back, site: (S.site_url || '').replace(/\\/?$/, '/'), base, company: S.company_name || 'Shahna' },\n  binary: photoKey ? { photo: bin[photoKey] } : undefined }];"
    },
-   "id": "f8e2b7a8-b382-4111-8d80-3a3d0ae0d2ce",
+   "id": "04898e21-b025-4134-84a9-c129ac4ce4f3",
    "name": "Check Update",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -280,7 +280,7 @@
      },
      "conditions": [
       {
-       "id": "844563c5-238b-4a85-8a2f-ca18d7164c92",
+       "id": "1d4fbd85-a7d8-4f62-ba45-22a006ad009a",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -294,7 +294,7 @@
     },
     "options": {}
    },
-   "id": "12b2f7c4-414e-4477-819b-c8bb951467e5",
+   "id": "831aac5a-8ae3-4f7a-b85f-40106aa0c7e2",
    "name": "Allowed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -314,7 +314,7 @@
      },
      "conditions": [
       {
-       "id": "2b2b57f2-111e-40b7-993a-ece7b1044499",
+       "id": "f58bf676-ce37-4652-bfe8-14794b18e870",
        "leftValue": "={{ $json.action === 'delivered' }}",
        "rightValue": "",
        "operator": {
@@ -328,7 +328,7 @@
     },
     "options": {}
    },
-   "id": "47c236c9-e204-453b-9bb8-6eb60bb1f16a",
+   "id": "ed92c6b6-595a-45da-bc1b-c74dc7af6927",
    "name": "Delivered?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -341,7 +341,7 @@
    "parameters": {
     "jsCode": "// The delivery photo goes to Gemini vision as proof. No photo is allowed, but it is noted.\nconst c = $('Check Update').first().json;\nif (!c.photoKey) return [{ json: { skip: true } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'photo');\nif (buf.length > 6 * 1024 * 1024) return [{ json: { skip: true, note: 'photo too large to check' } }];\nconst mime = $input.first().binary.photo.mimeType || 'image/jpeg';\nconst prompt = 'You check proof-of-delivery photos for a courier in Cairo. Is this photo plausible proof that a parcel was delivered: a parcel or bag at a door, a parcel handed to a person, or a parcel next to a building entrance or apartment number? Return only JSON {\"plausible\":true,\"confidence\":0,\"seen\":\"what you see in under 12 words\",\"concern\":\"what is wrong, or empty\"}.';\nreturn [{ json: { skip: false, body: { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: buf.toString('base64') } }, { text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "891025fd-6065-400d-a659-16714cfe2927",
+   "id": "310cbf3f-8c29-40b2-a29b-870adbd917a6",
    "name": "Photo Check Request",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -361,7 +361,7 @@
      },
      "conditions": [
       {
-       "id": "3d47a21f-ff36-4cfa-beae-fc7df9f0349e",
+       "id": "4e3f5d92-6f18-426c-88b9-b93f498dfe7e",
        "leftValue": "={{ !$json.skip }}",
        "rightValue": "",
        "operator": {
@@ -375,7 +375,7 @@
     },
     "options": {}
    },
-   "id": "7fc1a01a-9028-4946-aa6d-7f2124703203",
+   "id": "05a9b384-2ac1-4a29-ae4f-69ce8dec4684",
    "name": "Has Photo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -397,7 +397,7 @@
      "timeout": 120000
     }
    },
-   "id": "f85a813c-1266-4f18-8dd9-10c23b3d81b0",
+   "id": "d0d80667-b01e-4456-8b85-715eee410e3c",
    "name": "AI Check Photo",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -419,7 +419,7 @@
    "parameters": {
     "jsCode": "const c = $('Check Update').first().json, now = $now.setZone('Africa/Cairo');\nlet v = null;\ntry { if ($('AI Check Photo').isExecuted) v = JSON.parse(($('AI Check Photo').first().json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```json\\s*|```\\s*$/g, '')); } catch (e) { v = null; }\nconst ai = !c.photoKey ? 'no photo' : !v ? 'not checked' : v.plausible ? 'plausible' : 'suspicious';\nconst note = !c.photoKey ? 'Delivered without a photo.' : v ? (v.plausible ? '📸 Photo looks like a real handover: ' : '⚠️ Photo needs a look: ') + String(v.seen || '').slice(0, 80) + (v.concern ? ' (' + String(v.concern).slice(0, 80) + ')' : '') : 'Photo received.';\nconst gap = (Number(c.order.cod_amount) || 0) - c.cash;\nreturn [{ json: { order_id: c.order.order_id, status: 'delivered', proof_ai: ai, proof_note: note + (gap ? ` · cash gap ${gap} EGP` : ''), cod_collected: c.cash, delivered_at: now.toFormat('yyyy-MM-dd HH:mm') } }];"
    },
-   "id": "55074c97-ff6e-43bb-914f-887e77e173ba",
+   "id": "917bac37-345b-47f4-b148-a556231c14ab",
    "name": "Delivered Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -453,7 +453,7 @@
     },
     "options": {}
    },
-   "id": "537b4230-6112-4173-b421-af82980a570f",
+   "id": "fbd664f5-83a9-42be-935b-b1b28f02bad4",
    "name": "Mark Delivered",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -471,7 +471,7 @@
    "parameters": {
     "jsCode": "const r = $('Delivered Row').first().json;\nreturn [{ json: { time: r.delivered_at, order_id: r.order_id, event: 'delivered', detail: r.proof_note + ' · cash ' + r.cod_collected + ' EGP' } }];"
    },
-   "id": "3d322434-d986-4d22-b167-c7709c5c4026",
+   "id": "63a2e2d6-16ec-4c7f-a075-554ae09734b4",
    "name": "Delivered Event",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -505,7 +505,7 @@
      "useAppend": true
     }
    },
-   "id": "c754a44d-05fc-47eb-b61a-5899904cf7ee",
+   "id": "d46ca2d9-2d9a-46bd-965a-4e08b7f1d96c",
    "name": "Log Delivered",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -530,7 +530,7 @@
      },
      "conditions": [
       {
-       "id": "48f34b91-3007-4a2a-874a-82c6534b020b",
+       "id": "19ebb802-6f57-4d01-beb7-ac5dfab39c33",
        "leftValue": "={{ !!$('Check Update').first().json.order.customer_email }}",
        "rightValue": "",
        "operator": {
@@ -544,7 +544,7 @@
     },
     "options": {}
    },
-   "id": "4058d5d3-25b6-44ab-89e7-9cc94d817967",
+   "id": "ffb63b8a-c459-4b56-9d83-974d702a3a7b",
    "name": "Customer Email?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -563,7 +563,7 @@
      "appendAttribution": false
     }
    },
-   "id": "c7eba09e-e4ff-4ee2-b9ab-d3718cf40c10",
+   "id": "1d610713-8504-4fdc-acc3-2277de0dfdde",
    "name": "Email Delivered",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -582,7 +582,7 @@
    "parameters": {
     "jsCode": "const c = $('Check Update').first().json;\nconst msg = c.action === 'delivered' ? '✅ ' + c.order.order_id + ' delivered. ' + $('Delivered Row').first().json.proof_note : '↩ ' + c.order.order_id + ': ' + $('Failed Row').first().json.failure_reason + ' · ' + ($('Failed Row').first().json.status === 'returned' ? 'returning to the store after 3 attempts.' : 'rescheduled for ' + $('Failed Row').first().json.reschedule_date + '.');\nconst url = c.back.replace(/&m=.*$/, '') + '&m=' + encodeURIComponent(msg);\nreturn [{ json: { html: `<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=${url}\"><a href=\"${url}\">Back to my stops</a>` } }];"
    },
-   "id": "cb55771c-7f7c-46fb-8f4f-304fd92187e4",
+   "id": "e926b2a7-dae5-4510-8bb0-2b71fd2ab5e6",
    "name": "Back To Stops",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -611,7 +611,7 @@
      }
     }
    },
-   "id": "9eec97c2-c4f8-4e8c-849d-5626d4074863",
+   "id": "c1cf3c3f-d7d5-41b5-8914-3bbe2724aa4a",
    "name": "Return To Stops",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -624,7 +624,7 @@
    "parameters": {
     "jsCode": "// A failed stop is rescheduled for the next day; after 3 attempts it goes back to the store.\nconst c = $('Check Update').first().json, now = $now.setZone('Africa/Cairo');\nconst attempts = (Number(c.order.attempts) || 0) + 1;\nconst returned = attempts >= 3 || /refused/i.test(c.reason);\nreturn [{ json: { order_id: c.order.order_id, status: returned ? 'returned' : 'rescheduled', attempts, failure_reason: c.reason, reschedule_date: returned ? '' : now.plus({ days: 1 }).toFormat('yyyy-MM-dd'),\n  driver_id: returned ? c.order.driver_id : '', stop_no: returned ? c.order.stop_no : '', time: now.toFormat('yyyy-MM-dd HH:mm') } }];"
    },
-   "id": "69c594ed-d9b7-490b-a038-543d0c1e6825",
+   "id": "4b7391b8-c32b-4b2c-898d-53cdc3fff491",
    "name": "Failed Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -658,7 +658,7 @@
     },
     "options": {}
    },
-   "id": "2c326b7c-f9ba-4762-9702-f7dd86d1ba6d",
+   "id": "260cb7f3-1be5-43d3-aa37-6efe38f89610",
    "name": "Mark Failed",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -676,7 +676,7 @@
    "parameters": {
     "jsCode": "const r = $('Failed Row').first().json;\nreturn [{ json: { time: r.time, order_id: r.order_id, event: r.status, detail: r.failure_reason + ' · attempt ' + r.attempts } }];"
    },
-   "id": "1e18ad31-167c-416a-8b44-1eef9cae8ee8",
+   "id": "3d4062ce-2b68-4b66-80a6-d41246a0cbe3",
    "name": "Failed Event",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -710,7 +710,7 @@
      "useAppend": true
     }
    },
-   "id": "b5fcc7cb-2999-4d76-8ed2-73db41fbb560",
+   "id": "eaa388b5-7d4d-4648-bd9e-5d2aa33626ad",
    "name": "Log Failed",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -735,7 +735,7 @@
      },
      "conditions": [
       {
-       "id": "6cda8ad4-7996-4ee7-ab80-3b6e7a5c230d",
+       "id": "fde29aa5-b953-4255-9a92-db9d063a507c",
        "leftValue": "={{ $('Failed Row').first().json.status === 'rescheduled' && !!$('Check Update').first().json.order.customer_email }}",
        "rightValue": "",
        "operator": {
@@ -749,7 +749,7 @@
     },
     "options": {}
    },
-   "id": "c67fe224-fa23-4c2e-b1a5-badc325f4a37",
+   "id": "9797b9a6-282f-48eb-b5a1-7588dca3408b",
    "name": "Can Reschedule?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -768,7 +768,7 @@
      "appendAttribution": false
     }
    },
-   "id": "144361c6-29ae-49b1-bc4d-6ac0ab0fd41d",
+   "id": "f63b6b1f-e434-4d5b-9aa9-691f59706235",
    "name": "Email Reschedule Link",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -787,7 +787,7 @@
    "parameters": {
     "jsCode": "return [{ json: { html: `<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=${$json.back}\"><a href=\"${$json.back}\">Back</a>` } }];"
    },
-   "id": "4cd4b536-5808-4a6d-831a-76902c654450",
+   "id": "12ef4c84-e5c4-4375-8cb6-946134d80437",
    "name": "Not Allowed",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -815,7 +815,7 @@
      }
     }
    },
-   "id": "603556a3-bd00-471e-9ca8-1d54e44ef20b",
+   "id": "e4e7a3d3-a3fe-4899-9343-a755792ee4c3",
    "name": "Return With Message",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -831,7 +831,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "4a7f9dee-fe33-478a-a83b-4618980eb1af",
+   "id": "73196fc4-f3f5-41f8-a271-50230c824bde",
    "name": "Reschedule Page",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -839,7 +839,7 @@
     0,
     820
    ],
-   "webhookId": "4e98c167-d2de-405b-804f-156a8eb9e3e1"
+   "webhookId": "a161b9ba-9fdc-4422-ae88-8b74b4a2dc21"
   },
   {
    "parameters": {
@@ -855,7 +855,7 @@
     },
     "options": {}
    },
-   "id": "4ad4f8dc-97bd-488d-ace1-21a0addb50ab",
+   "id": "bc29da64-aae0-41df-84c7-91631c515718",
    "name": "Find Order (reschedule)",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -875,7 +875,7 @@
    "parameters": {
     "jsCode": "const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\nconst q = $('Reschedule Page').first().json.query || {};\nconst o = $('Find Order (reschedule)').all().map(i => i.json).find(x => x.order_id === q.o && x.track_token === q.k && x.track_token);\nif (!o || !['rescheduled', 'new', 'failed'].includes(o.status)) return [{ json: { html: shell('Shahna', '<header><b>📦 Shahna</b></header><main><div class=\"msg\">This link is not valid, or the order can no longer be rescheduled.</div></main>') } }];\nconst now = $now.setZone('Africa/Cairo');\nconst days = [1, 2, 3, 4].map(n => now.plus({ days: n })).filter(d => d.weekday !== 5).slice(0, 3);\nconst btn = d => `<form method=\"post\"><input type=\"hidden\" name=\"o\" value=\"${esc(o.order_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"day\" value=\"${d.toFormat('yyyy-MM-dd')}\"><button class=\"ok\" style=\"width:100%\">${d.toFormat('cccc d LLLL')}</button></form>`;\nreturn [{ json: { html: shell('Choose a delivery day', `<header><b>📦 Choose a new delivery day</b><small>${esc(o.order_id)}</small></header><main><div class=\"card\"><div class=\"addr\">${esc(o.address_clean)}</div><div class=\"lm\">Currently booked: ${esc(o.reschedule_date || 'next dispatch')}</div></div>${days.map(btn).join('')}</main>`) } }];"
    },
-   "id": "3cdc6f1c-ed47-41f0-986c-b26d875bdb42",
+   "id": "562ffd27-4ea7-46a5-ab72-b2aeda5beb7c",
    "name": "Build Reschedule Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -903,7 +903,7 @@
      }
     }
    },
-   "id": "7bb3fb36-ce01-4f13-8a0e-75419822ffb6",
+   "id": "d672ca8d-6711-4486-9494-a43c17a59301",
    "name": "Show Reschedule Page",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -919,7 +919,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "d5b6dd2d-a2ae-4d63-ae1a-79cfd4cfd1c3",
+   "id": "a668a0be-782b-4f65-9163-6b5e47c990f2",
    "name": "Reschedule Chosen",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -927,7 +927,7 @@
     0,
     1020
    ],
-   "webhookId": "31d6442f-3810-452d-8954-f8c540134202"
+   "webhookId": "91a87aa5-f2fa-480c-b2d4-dfa7c1336ba5"
   },
   {
    "parameters": {
@@ -943,7 +943,7 @@
     },
     "options": {}
    },
-   "id": "a5bab09e-b1c9-41d0-bc6e-19317b330ee4",
+   "id": "cbfe7936-770b-46ec-b7d7-323cc90928af",
    "name": "Find Order (chosen)",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -963,7 +963,7 @@
    "parameters": {
     "jsCode": "const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body, extraHead = '') => `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(title)}</title>${extraHead}\n<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1B1D21;color:#F2F2F0}header{position:sticky;top:0;z-index:2;padding:14px 16px;background:#F5A524;color:#1B1D21}header b{font-size:18px}header small{display:block;opacity:.8}\nmain{padding:14px;max-width:640px;margin:0 auto}.card{background:#26292F;border:1px solid #33373F;border-radius:14px;padding:14px;margin-bottom:12px}.card.done{opacity:.55}\n.no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F5A524;color:#1B1D21;font-weight:700;margin-right:8px}.st{float:right;font-size:12px;padding:3px 8px;border-radius:999px;background:#33373F}\n.st.delivered{background:#1F7A4D}.st.failed,.st.returned{background:#8F2D2D}.addr{margin:10px 0 4px;font-size:15px}.lm{color:#B9BDC4;font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\na.btn,button{flex:1;min-width:120px;text-align:center;padding:11px;border:0;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}a.btn{background:#33373F;color:#F2F2F0}\n.ok{background:#2FB36B;color:#fff}.bad{background:#C24B4B;color:#fff}details{margin-top:10px}summary{cursor:pointer;color:#F5A524;font-weight:700;padding:6px 0}\nform{display:grid;gap:8px;margin-top:8px}label{font-size:13px;color:#B9BDC4}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #33373F;background:#1B1D21;color:#F2F2F0;font-size:15px}\n.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sum div{background:#26292F;border-radius:12px;padding:10px;text-align:center}.sum b{display:block;font-size:20px;color:#F5A524}.msg{padding:14px;border-radius:12px;background:#26292F;margin-bottom:12px}</style></head>\n<body>${body}</body></html>`;\n\nconst b = $('Reschedule Chosen').first().json.body || {};\nconst o = $('Find Order (chosen)').all().map(i => i.json).find(x => x.order_id === b.o && x.track_token === b.k && x.track_token);\nconst ok = !!o && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.day || '')) && ['rescheduled', 'new', 'failed'].includes(o.status);\nconst html = shell('Shahna', `<header><b>📦 Shahna</b></header><main><div class=\"msg\">${ok ? '✅ Booked for <b>' + esc(b.day) + '</b>. You will get your parcel that day.' : 'This choice could not be saved.'}</div></main>`);\nreturn [{ json: { ok, html, row: ok ? { order_id: o.order_id, status: 'rescheduled', reschedule_date: b.day } : null, ev: ok ? { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), order_id: o.order_id, event: 'customer_rescheduled', detail: 'new day ' + b.day } : null } }];"
    },
-   "id": "85f1ea97-ca7d-4479-9596-1f6a36dc3fe5",
+   "id": "37be1f06-cb1a-4699-9c15-39ce1aa4c42a",
    "name": "Check Day",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -983,7 +983,7 @@
      },
      "conditions": [
       {
-       "id": "d6c81159-3d97-4594-b1fa-72c215f9b2cb",
+       "id": "78de3444-b40d-4f00-b30e-0387ecbe6942",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -997,7 +997,7 @@
     },
     "options": {}
    },
-   "id": "345e8d05-0ba4-4f8f-b07f-373df7d1def1",
+   "id": "6dc0f9c2-8a13-4205-beb6-3952bf79adeb",
    "name": "Day OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -1010,7 +1010,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json.row }];"
    },
-   "id": "243593c9-8932-4f30-83a8-4626b7a37a18",
+   "id": "e8fd14ec-ac80-481d-bf2a-f0b2779d3a1d",
    "name": "Day Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -1044,7 +1044,7 @@
     },
     "options": {}
    },
-   "id": "213280d2-7e8f-4e9d-bd7a-f658be809c32",
+   "id": "de6fd7c7-ecf5-4a27-b375-53c478a25606",
    "name": "Save New Day",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -1062,7 +1062,7 @@
    "parameters": {
     "jsCode": "return [{ json: $('Check Day').first().json.ev }];"
    },
-   "id": "a81fbb73-8173-4730-b148-04e74c50d153",
+   "id": "13141767-4012-490b-b89f-0cbd1df975f1",
    "name": "Day Event",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -1096,7 +1096,7 @@
      "useAppend": true
     }
    },
-   "id": "9fa50d28-7f2d-4238-91bc-934688c5d2a8",
+   "id": "9c4e0891-2681-408e-86e6-fd9f0164b177",
    "name": "Log New Day",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -1114,7 +1114,7 @@
    "parameters": {
     "jsCode": "return [{ json: { html: $('Check Day').first().json.html } }];"
    },
-   "id": "0e8259e0-cb4b-48ff-b385-1921cae4fc78",
+   "id": "d51acc02-6a6b-4af1-8ddb-bb2f21ceb5af",
    "name": "Day Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -1142,7 +1142,7 @@
      }
     }
    },
-   "id": "e381f8d2-3670-4f8d-8fc4-8ef97ca8ce4d",
+   "id": "4cbea216-b667-481f-ac59-3aba88d64af2",
    "name": "Show Day Saved",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -1170,7 +1170,7 @@
      }
     }
    },
-   "id": "4d2a966a-c8ee-46ea-955e-6816f55f0d24",
+   "id": "b2ba0e10-b174-4540-9f08-e8600b022852",
    "name": "Show Day Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
